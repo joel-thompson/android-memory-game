@@ -4,12 +4,15 @@ A A A shot:landed
 A shot:study
 A Right B shot:hidden
 A A A A shot:recall
+B shot:noUndo
 Right A shot:reset
-A shot:done
+B shot:cleared
+Right A A shot:done
 B shot:undo
 Down A A shot:solution
 Right shot:guesses
-Down A shot:replay
+Down shot:show
+A shot:replay
 A shot:step
 B shot:review
 A shot:fresh

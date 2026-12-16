@@ -21,6 +21,59 @@ func testView(t *testing.T) *view {
 	return v
 }
 
+func TestControlPositions(t *testing.T) {
+	v := testView(t)
+	test.NewTempWindow(t, v.content).Resize(fyne.NewSize(620, 400))
+	position := func(text string) fyne.Position {
+		t.Helper()
+		for _, obj := range test.LaidOutObjects(v.content) {
+			if label, ok := obj.(*canvas.Text); ok && label.Text == text {
+				return fyne.CurrentApp().Driver().AbsolutePositionForObject(label)
+			}
+		}
+		t.Fatalf("missing label %q", text)
+		return fyne.Position{}
+	}
+	stable := func(key string, labels ...string) {
+		t.Helper()
+		before := make(map[string]fyne.Position)
+		for _, label := range labels {
+			before[label] = position(label)
+		}
+		v.act(action{key: key})
+		for _, label := range labels {
+			if got := position(label); got != before[label] {
+				t.Errorf("%s moved %q from %v to %v", key, label, before[label], got)
+			}
+		}
+	}
+
+	v.act(action{key: "A"})
+	stable("Down", "Play", "Practice")
+	v.act(action{key: "A"})
+	f := v.model.active.(*figures)
+	for _, p := range []phase{walkthrough, memorize, replay} {
+		f.phase, f.turn = p, 0
+		v.refresh()
+		stable("A", "Next move")
+	}
+
+	f.phase = recall
+	v.refresh()
+	undo := action{key: "B"}
+	if v.targets[undo] != nil {
+		t.Fatal("empty Undo slot is tappable")
+	}
+	stable("A", "Move", "Place", "Pause")
+	if v.targets[undo] == nil {
+		t.Fatal("missing Undo after placement")
+	}
+	stable("B", "Move", "Place", "Pause")
+	if v.targets[undo] != nil {
+		t.Fatal("Undo still tappable after last placement removed")
+	}
+}
+
 func TestTouchAndController(t *testing.T) {
 	v := testView(t)
 	key := func(name fyne.KeyName) { v.mobileKey(&fyne.KeyEvent{Name: name}) }

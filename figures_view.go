@@ -28,9 +28,9 @@ func (f *figures) playScreen(v *view) screen {
 	prompt, hints := f.prompt(v)
 	width := box(panel, 0)
 	width.SetMinSize(fyne.NewSize(221, 1))
-	card := surface(inset(12, 12, container.NewCenter(container.NewStack(width, prompt))))
+	card := surface(inset(12, 12, container.NewStack(width, prompt)))
 	body := container.NewBorder(nil, nil, nil, card, inset(7, 0, f.grid(v)))
-	return screen{m.current().title, status, body, append(hints, hint{"Start", "Pause"})}
+	return screen{m.current().title, status, body, append(hints, hint{key: "Start", text: "Pause"})}
 }
 
 // In hidden phases there is no shape or answer object in the grid. The only
@@ -74,7 +74,7 @@ func (f *figures) grid(v *view) fyne.CanvasObject {
 
 func boardCell(tokens []fyne.CanvasObject, focused bool) fyne.CanvasObject {
 	tile := box(tileFill, 14)
-	tile.StrokeWidth, tile.StrokeColor = 1, edge
+	tile.StrokeWidth, tile.StrokeColor = 1, tileEdge
 	if focused {
 		tile.FillColor = rgb(0x334260)
 		tile.StrokeColor, tile.StrokeWidth = mint, 3
@@ -90,23 +90,24 @@ func boardCell(tokens []fyne.CanvasObject, focused bool) fyne.CanvasObject {
 func (f *figures) prompt(v *view) (fyne.CanvasObject, []hint) {
 	center := container.NewCenter
 	var hints []hint
-	var prompt *fyne.Container
+	var prompt fyne.CanvasObject
 	var next string
 	switch f.phase {
 	case recall:
 		piece := pieces[f.entered]
 		prompt = column(12, center(label(fmt.Sprintf("SHAPE %d OF %d", f.entered+1, f.pieces), 14, lilac, true)),
 			center(icon(piece.art, 74)), center(heading("Place "+piece.name)), center(note("Where did it land?")))
-		hints = []hint{{"D-pad", "Move"}, {"A", "Place"}}
-		if f.entered > 0 {
-			hints = append(hints, hint{"B", "Undo"})
+		hints = []hint{
+			{key: "D-pad", text: "Move"}, {key: "A", text: "Place"},
+			{key: "B", text: "Undo", reserved: f.entered == 0},
 		}
 	case confirm:
 		prompt = column(13, center(heading("All placed")), center(note("Ready to check?")))
 		next = "Done"
-		hints = []hint{{"A", "Submit"}, {"B", "Undo"}}
+		hints = []hint{{key: "A", text: "Submit"}, {key: "B", text: "Undo"}}
 	case reveal:
-		return f.review(v), []hint{{"Up / Down", "Choose"}, {"Left / Right", "Compare"}, {"A", "Confirm"}}
+		prompt = f.review(v)
+		hints = []hint{{key: "Up / Down", text: "Choose"}, {key: "Left / Right", text: "Compare"}, {key: "A", text: "Confirm"}}
 	default:
 		if f.turn == 0 {
 			prompt = f.startPrompt()
@@ -125,16 +126,18 @@ func (f *figures) prompt(v *view) (fyne.CanvasObject, []hint) {
 					next = "Place shapes"
 				}
 			}
-			hints = []hint{{"A", "Continue"}}
+			hints = []hint{{key: "A", text: "Continue"}}
 			if f.phase == replay {
-				hints = append(hints, hint{"B", "Review"})
+				hints = append(hints, hint{key: "B", text: "Review"})
 			}
 		}
 	}
+	// Center the prompt in the space above the fixed action row.
+	content := column(12, layout.NewSpacer(), prompt, layout.NewSpacer())
 	if next != "" {
-		prompt.Add(v.button(next, true, action{key: "A"}))
+		content.Add(v.button(next, true, action{key: "A"}))
 	}
-	return prompt, hints
+	return content, hints
 }
 
 func (f *figures) startPrompt() *fyne.Container {

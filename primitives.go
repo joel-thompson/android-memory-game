@@ -12,16 +12,18 @@ import (
 
 // Shared visual language for library cards, challenges and controller prompts.
 var (
-	night    = rgb(0x101127)
-	dusk     = rgb(0x1A1837)
-	panel    = rgb(0x222345)
-	edge     = rgb(0x393B65)
-	tileFill = rgb(0x292C51)
-	ink      = rgb(0xFAF9FF)
-	soft     = rgb(0xC3C6E2)
-	lilac    = rgb(0xBCA8FF)
-	mint     = rgb(0x5FF0C5)
-	peach    = rgb(0xFFB887)
+	night      = rgb(0x101127)
+	dusk       = rgb(0x1A1837)
+	panel      = rgb(0x222345)
+	edge       = rgb(0x393B65)
+	buttonFill = rgb(0x474A77)
+	tileFill   = rgb(0x292C51)
+	tileEdge   = rgb(0x505581)
+	ink        = rgb(0xFAF9FF)
+	soft       = rgb(0xC3C6E2)
+	lilac      = rgb(0xBCA8FF)
+	mint       = rgb(0x5FF0C5)
+	peach      = rgb(0xFFB887)
 )
 
 func rgb(value uint32) color.NRGBA {
@@ -110,18 +112,25 @@ func (v *view) target(a action, obj fyne.CanvasObject) *target {
 	return t
 }
 
+// Hidden objects collapse in a box layout. Reserve their measured space
+// without drawing the object or creating a touch target.
+func spaceFor(obj fyne.CanvasObject) *canvas.Rectangle {
+	space := canvas.NewRectangle(color.Transparent)
+	space.SetMinSize(obj.MinSize())
+	return space
+}
+
 func (v *view) button(text string, focused bool, a action) *target {
-	bg, fg := edge, ink
+	bg, fg := buttonFill, ink
+	var marker fyne.CanvasObject = label("›", 21, night, true)
 	if focused {
 		bg, fg = mint, night
+	} else {
+		marker = spaceFor(marker)
 	}
 	fill := box(bg, 13)
 	fill.SetMinSize(fyne.NewSize(185, 43))
-	prefix := ""
-	if focused {
-		prefix = "›"
-	}
-	line := row(8, container.NewCenter(label(prefix, 21, fg, true)), container.NewCenter(label(text, 17, fg, true)), layout.NewSpacer())
+	line := row(8, container.NewCenter(marker), container.NewCenter(label(text, 17, fg, true)), layout.NewSpacer())
 	return v.target(a, container.NewStack(fill, inset(14, 5, line)))
 }
 
@@ -129,7 +138,10 @@ func (v *view) choices(focus int, first, second string) *fyne.Container {
 	return column(8, v.button(first, focus == 0, action{"Choice", 0}), v.button(second, focus == 1, action{"Choice", 1}))
 }
 
-type hint struct{ key, text string }
+type hint struct {
+	key, text string
+	reserved  bool
+}
 
 func (v *view) legend(hints []hint) *fyne.Container {
 	keys := row(18)
@@ -150,6 +162,10 @@ func (v *view) legend(hints []hint) *fyne.Container {
 		}
 		key := container.NewStack(box(bg, 9), inset(9, 4, glyph))
 		var pair fyne.CanvasObject = row(7, key, container.NewCenter(label(h.text, 15, soft, true)))
+		if h.reserved {
+			keys.Add(spaceFor(pair))
+			continue
+		}
 		switch h.key {
 		case "Start", "Select", "B":
 			pair = v.target(action{key: h.key}, pair)

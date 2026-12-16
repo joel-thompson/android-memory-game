@@ -12,5 +12,6 @@ wait:9700 A A A A
 wait:9700 A A A shot:last
 A Start shot:results
 Select B shot:restored
-A shot:again
+Down shot:leave
+Up A shot:again
 Start Down A shot:catalog

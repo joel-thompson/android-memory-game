@@ -63,11 +63,14 @@ func (v *view) screen() screen {
 			container.NewCenter(icon(pauseIcon, 40)), container.NewCenter(heading("Game paused")),
 			container.NewCenter(note(c.pauseNote)),
 			v.choices(m.choice, "Resume", "Challenge library"),
-		))), []hint{{"D-pad", "Choose"}, {"A", "Confirm"}}}
+		))), []hint{{key: "D-pad", text: "Choose"}, {key: "A", text: "Confirm"}}}
 	case results:
 		body := container.NewGridWithColumns(2, container.NewCenter(m.active.resultCard()),
 			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "Challenge library"))))
-		return screen{c.title, fmt.Sprintf("Level %d", m.difficulty+1), surface(body), []hint{{"D-pad", "Choose"}, {"A", "Confirm"}, {"B", "Library"}, {"Select", "Help"}}}
+		return screen{c.title, fmt.Sprintf("Level %d", m.difficulty+1), surface(body), []hint{
+			{key: "D-pad", text: "Choose"}, {key: "A", text: "Confirm"},
+			{key: "B", text: "Library"}, {key: "Select", text: "Help"},
+		}}
 	}
 	return v.preview(c)
 }
@@ -88,16 +91,19 @@ func (v *view) preview(c challenge) screen {
 		details.Add(inset(0, 5, v.button("Open challenge", true, action{key: "A"})))
 		if len(m.catalog) > 1 {
 			s.status = fmt.Sprintf("Challenge %d / %d", m.selected+1, len(m.catalog))
-			s.hints = append(s.hints, hint{"D-pad", "Browse"})
+			s.hints = append(s.hints, hint{key: "D-pad", text: "Browse"})
 		}
-		s.hints = append(s.hints, hint{"A", "Open"}, hint{"Select", "How to play"})
+		s.hints = append(s.hints, hint{key: "A", text: "Open"}, hint{key: "Select", text: "How to play"})
 	} else {
 		s.status = "Choose a mode"
 		details.Add(heading(c.title))
 		level := row(12, v.arrow("Left"), layout.NewSpacer(), container.NewCenter(label(fmt.Sprintf("Level %d", m.difficulty+1), 20, lilac, true)), layout.NewSpacer(), v.arrow("Right"))
 		details.Add(column(4, level, container.NewCenter(note(c.levels[m.difficulty]))))
 		details.Add(v.choices(m.choice, "Play", "Practice"))
-		s.hints = []hint{{"Up / Down", "Mode"}, {"Left / Right", "Level"}, {"A", "Start"}, {"B", "Back"}, {"Select", "Help"}}
+		s.hints = []hint{
+			{key: "Up / Down", text: "Mode"}, {key: "Left / Right", text: "Level"},
+			{key: "A", text: "Start"}, {key: "B", text: "Back"}, {key: "Select", text: "Help"},
+		}
 	}
 	detailWidth := box(panel, 0)
 	detailWidth.SetMinSize(fyne.NewSize(250, 1))
@@ -121,7 +127,7 @@ func (v *view) coverArt(c challenge) *canvas.Image {
 }
 
 func (v *view) arrow(key string) *target {
-	return v.target(action{key: key}, container.NewStack(box(edge, 11), inset(10, 7, icon(arrows[key], 18))))
+	return v.target(action{key: key}, container.NewStack(box(buttonFill, 11), inset(10, 7, icon(arrows[key], 18))))
 }
 
 func (v *view) help(c challenge) screen {
@@ -130,5 +136,5 @@ func (v *view) help(c challenge) screen {
 		lines.Add(row(10, badge(fmt.Sprint(i+1)), container.NewCenter(note(rule))))
 	}
 	lines.Add(container.NewCenter(note(c.controls)))
-	return screen{"How to play", "Controls", surface(container.NewCenter(lines)), []hint{{"A", "Return"}, {"B", "Back"}}}
+	return screen{"How to play", "Controls", surface(container.NewCenter(lines)), []hint{{key: "A", text: "Return"}, {key: "B", text: "Back"}}}
 }

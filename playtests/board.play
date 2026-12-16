@@ -7,5 +7,6 @@ A B shot:undo
 A A shot:review
 A shot:next
 Start B shot:paused
-A shot:replacement
+Down shot:leave
+Up A shot:replacement
 Start Down A shot:catalog
