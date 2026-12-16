@@ -1,0 +1,6 @@
+A A shot:study
+wait:3000 shot:cue
+blur wait:400 focus wait:1200 shot:paused
+B Select shot:ignored
+A shot:replacement
+Start Down A shot:catalog

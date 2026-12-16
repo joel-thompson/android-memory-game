@@ -1,0 +1,130 @@
+// Run the shipped owner in the host Fyne app package. Stand in for the NDK
+// handles and the two loops that receive its synchronous requests.
+package app
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"fyne.io/fyne/v2/internal/driver/mobile/event/lifecycle"
+)
+
+type nativeActivity int
+type nativeWindow int
+type nativeQueue int
+
+var (
+	inputQueue         = make(chan *nativeQueue)
+	inputQueueDone     = make(chan struct{})
+	windowCreated      = make(chan *nativeWindow)
+	windowDestroyed    = make(chan *nativeWindow)
+	windowRedrawNeeded = make(chan *nativeWindow)
+	windowRedrawDone   = make(chan struct{})
+	activityStage      = make(chan lifecycle.Stage)
+	focusChange        = make(chan bool)
+)
+
+func controllerFocus(focused bool) { focusChange <- focused }
+
+func TestHandheldActivity(t *testing.T) {
+	var o activityOwner
+	a, b := nativeActivity(1), nativeActivity(2)
+	w, v := nativeWindow(1), nativeWindow(2)
+	q, r := nativeQueue(1), nativeQueue(2)
+	checkActivity(t, "launch", func() {
+		o.create(&a)
+		o.setResumed(&a, true)
+		o.attach(&a, &q)
+		o.openWindow(&a, &w)
+		o.redraw(&a, &w)
+		o.focus(&a, true)
+	}, "attach 1", "open 1", "StageFocused", "draw 1", "focus true")
+	checkActivity(t, "shade", func() {
+		o.focus(&a, false)
+		o.focus(&a, true)
+	}, "focus false", "focus true")
+	checkActivity(t, "Home without surface loss", func() {
+		o.setResumed(&a, false)
+		o.redraw(&a, &w)
+		o.setResumed(&a, true)
+	}, "StageVisible", "draw 1", "StageFocused")
+	checkActivity(t, "Home with surface loss", func() {
+		o.setResumed(&a, false)
+		o.closeWindow(&a, &w)
+		o.openWindow(&a, &w)
+		o.redraw(&a, &w)
+		o.setResumed(&a, true)
+	}, "StageVisible", "close 1", "open 1", "StageVisible", "draw 1", "StageFocused")
+	checkActivity(t, "Back and immediate relaunch", func() {
+		o.setResumed(&a, false)
+		o.create(&b)
+		o.setResumed(&b, true)
+		o.attach(&b, &r)
+		o.openWindow(&b, &v)
+		o.focus(&b, true)
+	}, "StageVisible", "focus false", "detach", "close 1", "StageDead",
+		"attach 2", "open 2", "StageFocused", "focus true")
+	checkActivity(t, "late callbacks cannot detach or refocus", func() {
+		o.focus(&a, false)
+		o.setResumed(&a, false)
+		o.attach(&a, &q)
+		o.openWindow(&a, &w)
+		o.redraw(&a, &w)
+		o.detach(&a, &q)
+		o.closeWindow(&a, &w)
+		o.destroy(&a)
+		o.redraw(&b, &v)
+	}, "draw 2")
+	checkActivity(t, "recreated handles on same activity", func() {
+		o.attach(&b, &q)
+		o.openWindow(&b, &w)
+		o.detach(&b, &r)
+		o.closeWindow(&b, &v)
+		o.redraw(&b, &w)
+	}, "attach 1", "open 1", "StageFocused", "draw 1")
+	checkActivity(t, "normal departure", func() {
+		o.focus(&b, false)
+		o.setResumed(&b, false)
+		o.closeWindow(&b, &w)
+		o.detach(&b, &q)
+		o.destroy(&b)
+	}, "focus false", "StageVisible", "close 1", "detach", "StageDead")
+}
+
+func checkActivity(t *testing.T, label string, callbacks func(), want ...string) {
+	t.Helper()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		callbacks()
+	}()
+	var got []string
+	for {
+		select {
+		case q := <-inputQueue:
+			if q == nil {
+				got = append(got, "detach")
+			} else {
+				got = append(got, fmt.Sprint("attach ", *q))
+			}
+			inputQueueDone <- struct{}{}
+		case w := <-windowCreated:
+			got = append(got, fmt.Sprint("open ", *w))
+		case w := <-windowDestroyed:
+			got = append(got, fmt.Sprint("close ", *w))
+		case w := <-windowRedrawNeeded:
+			got = append(got, fmt.Sprint("draw ", *w))
+			windowRedrawDone <- struct{}{}
+		case stage := <-activityStage:
+			got = append(got, stage.String())
+		case focus := <-focusChange:
+			got = append(got, fmt.Sprint("focus ", focus))
+		case <-done:
+			if !slices.Equal(got, want) {
+				t.Fatalf("%s: got %q, want %q", label, got, want)
+			}
+			return
+		}
+	}
+}

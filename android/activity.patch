@@ -1,0 +1,92 @@
+--- android.c
++++ android.c
+@@ -72,2 +72,3 @@ void onResume(ANativeActivity *activity)
+-	setCurrentContext(activity->vm, (*env)->NewGlobalRef(env, activity->clazz));
++	setCurrentContext(activity->vm, (*env)->NewGlobalRef(env, activity->clazz));
++	onActivityResumed(activity, 1);
+ }
+@@ -76 +77 @@
+-void onPause(ANativeActivity *activity) {}
++void onPause(ANativeActivity *activity) { onActivityResumed(activity, 0); }
+--- android.go
++++ android.go
+@@ -150,2 +150,14 @@
++type nativeActivity = C.ANativeActivity
++type nativeWindow = C.ANativeWindow
++type nativeQueue = C.AInputQueue
++
++var owner activityOwner
++
++//export onActivityResumed
++func onActivityResumed(activity *C.ANativeActivity, resumed C.int) {
++	owner.setResumed(activity, resumed != 0)
++}
++
+ //export onCreate
+ func onCreate(activity *C.ANativeActivity) {
++	owner.create(activity)
+@@ -162 +174 @@
+-	activityDestroyed <- struct{}{}
++	owner.destroy(activity)
+@@ -172 +184 @@
+-	windowCreated <- window
++	owner.openWindow(activity, window)
+@@ -185,2 +197 @@
+-	windowRedrawNeeded <- window
+-	<-windowRedrawDone
++	owner.redraw(activity, window)
+@@ -191 +202 @@
+-	windowDestroyed <- window
++	owner.closeWindow(activity, window)
+@@ -196,2 +207 @@
+-	inputQueue <- q
+-	<-inputQueueDone
++	owner.attach(activity, q)
+@@ -202,2 +212 @@
+-	inputQueue <- nil
+-	<-inputQueueDone
++	owner.detach(activity, q)
+@@ -281 +290,3 @@ onConfigurationChanged
+-	windowConfigChange <- windowConfigRead(activity)
++	if activity == owner.current {
++		windowConfigChange <- windowConfigRead(activity)
++	}
+@@ -297 +308 @@
+-	activityDestroyed  = make(chan struct{})
++	activityStage      = make(chan lifecycle.Stage)
+@@ -489 +499,0 @@ windowRedrawNeeded
+-			theApp.sendLifecycle(lifecycle.StageFocused)
+@@ -516,2 +526,2 @@
+-		case <-activityDestroyed:
+-			theApp.sendLifecycle(lifecycle.StageDead)
++		case stage := <-activityStage:
++			theApp.sendLifecycle(stage)
+@@ -553,14 +563,14 @@ runInputQueue
+-		if C.ALooper_pollOnce(-1, nil, nil, nil) == C.ALOOPER_POLL_WAKE {
+-			select {
+-			default:
+-			case p := <-pending:
+-				if q != nil {
+-					processEvents(env, q)
+-					C.AInputQueue_detachLooper(q)
+-				}
+-				q = p
+-				if q != nil {
+-					C.AInputQueue_attachLooper(q, l, 0, nil, nil)
+-				}
+-				inputQueueDone <- struct{}{}
+-			}
++		// Any poll result can include a wake, even one reporting input.
++		C.ALooper_pollOnce(-1, nil, nil, nil)
++		select {
++		default:
++		case p := <-pending:
++			if q != nil {
++				processEvents(env, q)
++				C.AInputQueue_detachLooper(q)
++			}
++			q = p
++			if q != nil {
++				C.AInputQueue_attachLooper(q, l, 0, nil, nil)
++			}
++			inputQueueDone <- struct{}{}

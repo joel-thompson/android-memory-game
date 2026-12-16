@@ -1,0 +1,5 @@
+--- device_android.go
++++ device_android.go
+@@ -7 +7 @@
+-const tapYOffset = -8.0 // to compensate for how we hold our fingers on the device
++const tapYOffset = 0.0 // RG477V: hit-test the actual row, not the row above.

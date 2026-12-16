@@ -1,0 +1,73 @@
+// Run with scripts/check-controller-keys in a temporary copy of Fyne's mobile driver.
+package mobile
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"testing"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/internal/driver/mobile/app"
+	"fyne.io/fyne/v2/internal/driver/mobile/event/key"
+)
+
+func TestHandheldControllerKeys(t *testing.T) {
+	// The internal codes jump from 69 to 104 between F12 and F13.
+	codes := [...]key.Code{
+		key.CodeF1, key.CodeF2, key.CodeF3, key.CodeF4, key.CodeF5, key.CodeF6,
+		key.CodeF7, key.CodeF8, key.CodeF9, key.CodeF10, key.CodeF11, key.CodeF12,
+		key.CodeF13, key.CodeF14, key.CodeF15, key.CodeF16, key.CodeF17, key.CodeF18,
+		key.CodeF19, key.CodeF20, key.CodeF21, key.CodeF22, key.CodeF23, key.CodeF24,
+	}
+	check := func(t *testing.T, last int) {
+		d := fyne.CurrentApp().Driver().(*driver)
+		c := newCanvas(fyne.CurrentDevice()).(*canvas)
+		var got []fyne.KeyName
+		c.SetOnTypedKey(func(e *fyne.KeyEvent) { got = append(got, e.Name) })
+		c.SetOnTypedRune(func(r rune) { t.Errorf("unexpected text %q", r) })
+		for i, code := range codes {
+			got = nil
+			// Same dispatch as padPress's DirPress event: no rune or modifiers.
+			d.typeDownCanvas(c, 0, code, 0)
+			var want []fyne.KeyName
+			if i < last {
+				want = []fyne.KeyName{fyne.KeyName(fmt.Sprintf("F%d", i+1))}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("%v: got %q, want %q", code, got, want)
+			}
+		}
+	}
+
+	t.Run("shipped", func(t *testing.T) {
+		d := fyne.CurrentApp().Driver().(*driver)
+		c := newCanvas(fyne.CurrentDevice()).(*canvas)
+		var got []string
+		c.SetOnTypedKey(func(e *fyne.KeyEvent) { got = append(got, string(e.Name)) })
+		c.SetOnTypedRune(func(r rune) { t.Errorf("unexpected text %q", r) })
+		names := []string{"A", "B", "X", "Y", "Left", "Right", "Up", "Down",
+			"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"}
+		for _, name := range names {
+			event := app.ControllerKey(name)
+			if event.Direction != key.DirPress {
+				t.Fatalf("%s: expected typed press, got %v", name, event)
+			}
+			d.typeDownCanvas(c, event.Rune, event.Code, event.Modifiers)
+		}
+		if !slices.Equal(got, names) {
+			t.Errorf("mobile delivery: got %q, want %q", got, names)
+		}
+	})
+
+	t.Run("stock", func(t *testing.T) { check(t, 12) })
+	t.Run("extended", func(t *testing.T) {
+		stock := keyCodeMap
+		keyCodeMap = maps.Clone(stock)
+		defer func() { keyCodeMap = stock }()
+		for code := key.CodeF13; code <= key.CodeF24; code++ {
+			keyCodeMap[code] = fyne.KeyName(fmt.Sprintf("F%d", 13+(code-key.CodeF13)))
+		}
+		check(t, 24)
+	})
+}

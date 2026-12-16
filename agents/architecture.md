@@ -1,0 +1,46 @@
+# Controller-first architecture
+
+Trace a single action before adding layers. A starts a session in setup, does nothing during timed cues, places a shape in recall and submits only on Done. A redraw does none of these.
+
+```text
+Android NDK → shared controller → mobile canvas → mobileKey ─┐
+Linux pad   → shared controller ────────────────→ mobileKey ─┤
+Desktop raw edges ──────────────────────────────────────────┤
+Touch shortcut → selected target ───────────────────────────┘
+                                 ↓
+                         logical action → plain Go model → view
+                                                        ↘ optional cue
+```
+
+[main.go](../main.go) owns startup and foreground callbacks. [window.go](../window.go) binds the real canvas; the testable [view](../view.go) has no window dependency. Keep the UI thread as the sole model writer. [board.go](../board.go) owns library focus, navigation and the active session. The [catalog](../catalog.go) connects each challenge to the shell. [Moving Figures](../figures.go) owns its phases, generated path, unsubmitted guesses, deadlines and score. Route from model state, not widget visibility. Use the action's result for one-time effects; never infer them from what you draw.
+
+When work crosses threads, pass a value or an immutable snapshot. A pointer swap alone does not protect reused slice backing storage. Apply a multi-part edit together and test that a retained old snapshot stays unchanged. Do not add queues or copy-on-write just for a synchronous screen. For timers or games with a clock, separate elapsed time from paint frequency; exercise boundaries with explicit times or frame counts.
+
+## Controller protocol
+
+[Reports](../android/reports.go), [direction merging](../android/directions.go) and [button chords](../android/chord.go) are compiled into the staged Android driver **and** the Linux virtual pad. The [NDK adapter](../android/controller.go.in) serializes native events and focus changes; it samples hat X/Y and the larger of LTRIGGER/BRAKE. The [typed key map](../android/controller_keys.go.in) uses synthetic key presses, not typed text. The Linux pad starts after native decoding and invokes the same [mobile receiver](../input.go), bypassing the NDK and mobile canvas.
+
+| Typed message | Meaning |
+| --- | --- |
+| F1 / F2 | Start / Select tap on release. Cancellation suppresses the tap. |
+| F3 | Start+Select in either order, once on the second down. No individual tap; release both to rearm. Unbound. |
+| A / B / X / Y | Face button down. Filter OS repeats and duplicate downs. Only B has a separate release message. |
+| F4 / F5 | B up / cancel input (controller blur or cancelled held B). |
+| Arrows / F6–F9 | D-pad press / Left, Right, Up, Down release respectively. Hat and button merge into one hold. |
+| F10 / F11 | L2 down / up. Trigger presses at ≥0.5 and releases at ≤0.25. A held button or axis keeps it down. |
+
+Desktop uses raw down/up, not typed keys with OS autorepeat. F1 and F2 are independent; Z maps to L2. Use one step per press. A change of screen or prompt must **not** make held directions fresh. The active session supplies the next deadline, or zero for no timer. Check timer identity on the Fyne thread: stopping it cannot retract a callback already queued. Blur cancels pending taps and the timer, and pauses active play. Resume is explicit; Moving Figures replaces an interrupted board, never a submitted one. The recognizer keeps tracking hat and trigger samples silently so unchanged holds do not become new presses.
+
+When adding a binding, separate recognition from its screen-specific meaning. For new physical buttons update the NDK map, shared recognizer, typed map, mobile receiver, virtual pad allowlist, player in `scripts/ui-play.py`, desktop equivalent, tests, Help and controls. Add an independent trigger state for R2. Fyne 2.8.3's mobile key map ends at F12; F13–F24 require explicit mapping in the **staged** parent mobile package. The extended host probe is test-only, not a shipped extension.
+
+## Lifecycle
+
+Controller blur is not the same as leaving the foreground. A focus-only overlay cancels input but need not close resources. Actual foreground exit also gates app actions and releases Android audio. System Back is not controller B: use [mobile.Driver.GoBack](https://docs.fyne.io/api/v2/driver/mobile/driver/) after cancellation. Closing Fyne's only window can leave an active Android process without an input target.
+
+On this device a replacement activity can resume **before** the old one is destroyed. The [activity owner](../android/activity.go.in) retires the old queue and window before replacement and ignores stale callbacks. [The patch](../android/activity.patch) handles queue changes on every looper wake and routes pause/resume through the GL loop even when the surface survives. Don't infer foreground from a redraw. Verify rapid Home and Back separately, with a fresh press and repaint after each. A painted but unresponsive screen is a failure.
+
+## Optional audio
+
+The default [silent build](../audio_off.go) opens no output. With `sound` and cgo, [malgo](../audio_device.go) calls [effect.render](../audio.go) on mono 48 kHz PCM. A nonblocking atomic request starts a short fading tone; very close requests may coalesce. The callback alone owns sample position. Keep it allocation-free, with no Fyne calls, locks or I/O.
+
+A single worker closes the old device before opening the next. Each foreground gets a fresh effect, so a late open cannot make a replacement ready or replay a queued sound. While opening or after failure the app remains usable; retry on Android foreground return. Desktop keeps one stream for private capture. Silent PCM is **not** evidence that an Android track was released. Check track lifetime separately using the [handheld procedure](../README.md#handheld-verification).

@@ -1,0 +1,90 @@
+# Memory Game
+
+A controller-first challenge library for the Anbernic RG477V. The first game is **Moving Figures**: remember the shapes, follow their moves without seeing them, then put each one where it landed.
+
+## Moving Figures
+
+Press **A** to open the challenge. Choose **Practice** for a visible example followed by unscored, self-paced boards. Choose **Play** for ten boards at a fixed level. You get 3 seconds to study the layout, then one move every 1.5 seconds. Each arrow moves just the named shape by one cell. No wrapping or overlaps.
+
+| Level | Grid | Shapes | Moves |
+| --- | --- | --- | --- |
+| 1 | 3 × 3 | Circle and triangle | 4 |
+| 2 | 3 × 3 | Circle and triangle | 5 |
+| 3 | 3 × 3 | Circle and triangle | 6 |
+| 4 | 3 × 3 | Add a square | 6 |
+| 5 | 4 × 4 | All three | 6 |
+
+Answer at your own pace. Each placement disappears before the next prompt. Choose **Done** to submit. Compare **Solution** and **Your picks**, or step through **Show moves** without changing your score. Results count shapes in their correct cells and fully correct boards, not reaction speed or a general memory score. See the [research notes](research/README.md).
+
+## Controls
+
+| RG477V | Desktop | Action |
+| --- | --- | --- |
+| D-pad | Arrows | One step per press. Up/Down browses choices, Left/Right sets the level or compares picks. During recall move the highlighted shape. |
+| A | A | Open, confirm, advance practice or replay, place a shape, or submit on Done. |
+| B | B | Undo a placement before Done, leave replay or Help, or return to the library from setup or results. |
+| Start | F1 | Pause during play. Choose Resume or Challenge library. |
+| Select | F2 | How to play from the library, setup or results. |
+| System Back | — | Pause active play and hand navigation to Android. Not controller B. |
+
+No touch or audio required. Taps on buttons or a recall cell are shortcuts. During scored moves, watch without entering answers. The pad recognizes Start and Select on release; pressing both together emits a separate, unbound chord. Desktop shortcuts act independently on key down. X, Y and L2 are decoded but unbound. L1, R1 and R2 are not mapped.
+
+Pause or focus loss hides the board. Resume replaces an unfinished board without losing completed ones. Leaving the session or process discards the score; there is no saved history.
+
+## Run locally
+
+Use Go (see [go.mod](go.mod)), [Task](https://taskfile.dev/docs/installation) and the [Fyne desktop prerequisites](https://docs.fyne.io/started/quick/). On Debian/Ubuntu/Mint:
+
+```sh
+sudo apt install build-essential pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+```
+
+For a manual launch on your desktop, run `go run .`. The default build never opens an audio device. `go run -tags sound .` enables a short tone on each placement with cgo and malgo. Agents should use the private display below, never the user's desktop.
+
+```sh
+task lint
+go test ./...
+go test -race ./...
+go test -tags virtualpad,sound ./...
+# Headless alternative without desktop build dependencies:
+CGO_ENABLED=0 go test -tags ci,migrated_fynedo ./...
+```
+
+[Taskfile.yml](Taskfile.yml) runs vet and pinned Staticcheck; the analyzer needs Go 1.26+ (automatic toolchain selection works). See [testing](agents/testing.md) for tagged lint, harness tests and the separate Android driver probes.
+
+## Playtest on Linux
+
+Install the desktop dependencies above, system Python 3.10+ and:
+
+```sh
+sudo apt install xvfb xauth xdotool dbus-daemon util-linux python3-xlib python3-pil
+```
+
+From the project root, run one line at a time. No handheld, microphone or audio server required.
+
+```sh
+s=$(scripts/ui start --pad --record)
+trap 'scripts/ui stop "$s"' EXIT
+scripts/ui shot "$s"                         # Inspect the Moving Figures cover.
+scripts/ui play "$s" < playtests/practice.play
+scripts/ui stop "$s" && trap - EXIT
+r=$(scripts/ui replay "$s/actions.play")
+scripts/ui inspect "$s" "$r"
+```
+
+Omit `--pad` for desktop keys. For free play run `scripts/ui play "$s"` and enter e.g. `A Down A shot:example`. For optional WAV capture install `pulseaudio-utils` and use `--record --audio` with a local PulseAudio or PipeWire-Pulse server. See the [playtest index](playtests/README.md) and [visual guide](agents/visual-testing.md) for expected checkpoints, gestures, cleanup and evidence.
+
+## Android releases
+
+Use the [local build and install skill](.agents/skills/build-rg477v/SKILL.md) to set up the toolchain and **your own** signing identity. Then `scripts/build-rg477v 0.1.0 1` (or `scripts/build-rg477v --sound 0.1.0 1`) produces a verified arm64 APK and signed AAB under `bin/`. Choose a fresh, increasing build code. A stock Fyne package does not include the controller, activity and touch fixes. Building never installs. Installation and [ES-DE registration](scripts/register-es-de) are separate, explicit operations.
+
+### Handheld verification
+
+On a connected RG477V with a controller-enabled build, record version, OS, display, input source and observed results:
+
+1. Without touch, open Help, complete Practice and a scored block, compare picks and replay moves. Check the 4 × 4 board, shape silhouettes, direction arrows, footer, and insets. Confirm a held direction never moves the next cursor and Start+Select does nothing. Try a fresh action afterward.
+2. Tap just inside a middle-row tile during recall and again during a hidden cue; only the first should place a shape. Pull down the notification shade during a timed board. Check that the board is hidden and a late Start release does nothing. Resume explicitly: a new layout appears at the same board number.
+3. Compare B in Help with system Back. Reopen after Back and after Home, both normally and as soon as the launcher appears. Verify a fresh D-pad press repaints, including when activities overlap. State should survive within the same live process. Stop on input timeout and check Android logs.
+4. With sound enabled and a safe volume, check one tone per placement and silence on resume. Inspect per-PID tracks in `dumpsys media.audio_flinger`: one stream in front, unchanged for focus-only loss, none after Home or Back, just one on return. Check rapid pause/resume without surface loss separately. A software trace cannot verify physical reports, audibility or latency.
+
+See [AGENTS.md](AGENTS.md) and [architecture](agents/architecture.md) before changing input or lifecycle behavior.

@@ -1,0 +1,27 @@
+# Working on this RG477V app
+
+Keep startup, lifecycle and device access in [main.go](main.go), separate from constructing the UI. Keep decisions about edits, drafts, cancellation and timing in plain Go. Add packages when a feature needs them. A redraw never performs an action.
+
+The RG477V controller is the primary input. Every main action and screen must work with the D-pad and buttons. Touch can provide shortcuts and text entry. Change the [control table](README.md#controls) and in-app Help together. When changing an interaction, update its scenario and [index entry](playtests/README.md) together. Include named checkpoints, including meaningful ignored inputs and a fresh working action afterward. Exercise each advertised mode on the running native app. Report visible results, controller messages or recorded evidence, and distinguish device-only checks.
+
+For Go changes, run `task lint` after each logical change that builds, fix new findings and rerun. Test relevant tags before handoff. Never launch on the user's active desktop.
+
+| Task | Read first |
+| --- | --- |
+| Add a challenge | [Challenge checklist](agents/customizing.md) |
+| Change input, model, timing or lifecycle | [Architecture](agents/architecture.md) |
+| Build widgets or change layout | [UI](agents/ui.md) |
+| Handle callbacks or workers | [Callbacks](agents/callbacks.md) |
+| Change behavior | [Automated tests](agents/testing.md) |
+| Launch or inspect the native app | [Private display and playtests](agents/visual-testing.md) |
+| Package, sign, install or update Android | [Local build skill](.agents/skills/build-rg477v/SKILL.md) |
+| Check prerequisites, controls or handheld | [README](README.md) |
+| Find a Fyne example | [Reference apps](agents/reference-apps.md) |
+
+Use official Fyne docs and check unfamiliar calls against [go.mod](go.mod) with `go doc`. Do not upgrade Fyne just to match an example: the Android patches are version-specific.
+
+## Plans and decisions
+
+Start new implementation plans in `plans/active/NNN-short-title.md`, using the next number across active and done. After implementation and verification put **Status: Done** below the title and move to `plans/done/` without renaming. Fix links and keep lasting guidance in `agents/`, not in historical plans.
+
+Prefer the simplest reversible option that meets today's requirements. Ask about unresolved product choices, data risk or costly changes. When a verified decision affects future work, update the closest guide with what to prefer, why and how to check it. Do not turn guides into work logs.

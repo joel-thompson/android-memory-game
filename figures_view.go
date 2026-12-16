@@ -1,0 +1,186 @@
+package main
+
+import (
+	"fmt"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
+)
+
+func (f *figures) playScreen(v *view) screen {
+	m := &v.model
+	boardNumber := f.boards + 1
+	if f.phase == reveal || f.phase == replay {
+		boardNumber--
+	}
+	status := fmt.Sprintf("Level %d    ·    Board %d / %d", m.difficulty+1, boardNumber, boardsPerBlock)
+	if f.practice {
+		status = "Practice    ·    Unscored"
+	}
+	if f.phase == walkthrough {
+		status = "Practice    ·    Example"
+	}
+	if f.phase == replay {
+		status = "Replay"
+	}
+	prompt, hints := f.prompt(v)
+	width := box(panel, 0)
+	width.SetMinSize(fyne.NewSize(221, 1))
+	card := surface(inset(12, 12, container.NewCenter(container.NewStack(width, prompt))))
+	body := container.NewBorder(nil, nil, nil, card, inset(7, 0, f.grid(v)))
+	return screen{m.current().title, status, body, append(hints, hint{"Start", "Pause"})}
+}
+
+// In hidden phases there is no shape or answer object in the grid. The only
+// tappable cells are those of the current recall prompt.
+func (f *figures) grid(v *view) fyne.CanvasObject {
+	var visible positions
+	n := f.pieces
+	switch f.phase {
+	case walkthrough, replay:
+		visible = f.after(f.turn)
+	case memorize:
+		visible = f.start
+	case reveal:
+		visible = f.after(f.moves)
+		if f.showGuesses {
+			visible = f.guesses
+		}
+	default:
+		n = 0
+	}
+	grid := container.NewGridWithColumns(f.side)
+	for i := 0; i < f.side*f.side; i++ {
+		var tokens []fyne.CanvasObject
+		for piece, cell := range visible[:n] {
+			if cell == i {
+				tokens = append(tokens, icon(pieces[piece].art, 10))
+			}
+		}
+		focused := f.phase == recall && i == f.cursor
+		if focused {
+			tokens = append(tokens, icon(pieces[f.entered].art, 10))
+		}
+		cell := boardCell(tokens, focused)
+		if f.phase == recall {
+			cell = v.target(action{"Cell", i}, cell)
+		}
+		grid.Add(inset(2, 2, cell))
+	}
+	return container.New(fitSquare{}, grid)
+}
+
+func boardCell(tokens []fyne.CanvasObject, focused bool) fyne.CanvasObject {
+	tile := box(tileFill, 14)
+	tile.StrokeWidth, tile.StrokeColor = 1, edge
+	if focused {
+		tile.FillColor = rgb(0x334260)
+		tile.StrokeColor, tile.StrokeWidth = mint, 3
+	}
+	if len(tokens) == 0 {
+		dot := box(rgb(0x51547C), 3)
+		dot.SetMinSize(fyne.NewSquareSize(5))
+		return container.NewStack(tile, container.NewCenter(dot))
+	}
+	return container.NewStack(tile, inset(8, 8, container.NewGridWithColumns(len(tokens), tokens...)))
+}
+
+func (f *figures) prompt(v *view) (fyne.CanvasObject, []hint) {
+	center := container.NewCenter
+	var hints []hint
+	var prompt *fyne.Container
+	var next string
+	switch f.phase {
+	case recall:
+		piece := pieces[f.entered]
+		prompt = column(12, center(label(fmt.Sprintf("SHAPE %d OF %d", f.entered+1, f.pieces), 14, lilac, true)),
+			center(icon(piece.art, 74)), center(heading("Place "+piece.name)), center(note("Where did it land?")))
+		hints = []hint{{"D-pad", "Move"}, {"A", "Place"}}
+		if f.entered > 0 {
+			hints = append(hints, hint{"B", "Undo"})
+		}
+	case confirm:
+		prompt = column(13, center(heading("All placed")), center(note("Ready to check?")))
+		next = "Done"
+		hints = []hint{{"A", "Submit"}, {"B", "Undo"}}
+	case reveal:
+		return f.review(v), []hint{{"Up / Down", "Choose"}, {"Left / Right", "Compare"}, {"A", "Confirm"}}
+	default:
+		if f.turn == 0 {
+			prompt = f.startPrompt()
+		} else {
+			prompt = f.instruction()
+		}
+		if f.practice || f.phase == replay {
+			next = "Next move"
+			if f.turn == f.moves {
+				switch f.phase {
+				case walkthrough:
+					next = "Try it hidden"
+				case replay:
+					next = "Back to review"
+				default:
+					next = "Place shapes"
+				}
+			}
+			hints = []hint{{"A", "Continue"}}
+			if f.phase == replay {
+				hints = append(hints, hint{"B", "Review"})
+			}
+		}
+	}
+	if next != "" {
+		prompt.Add(v.button(next, true, action{key: "A"}))
+	}
+	return prompt, hints
+}
+
+func (f *figures) startPrompt() *fyne.Container {
+	center := container.NewCenter
+	title, first, second := "Memorize", "Remember where", "each shape starts."
+	if f.phase == walkthrough {
+		title, first, second = "Watch the moves", "One cell at a time.", "No overlaps."
+	} else if f.phase == replay {
+		title, first, second = "Starting board", "Step through", "the moves again."
+	}
+	return column(10, center(icon(eyeIcon, 44)), center(heading(title)), column(1, center(note(first)), center(note(second))))
+}
+
+func (f *figures) instruction() *fyne.Container {
+	line := column(12, container.NewCenter(label(fmt.Sprintf("MOVE %d OF %d", f.turn, f.moves), 14, lilac, true)))
+	if f.phase == gap {
+		blank := canvas.NewRectangle(panel)
+		blank.SetMinSize(fyne.NewSize(1, 74+12+heading("").MinSize().Height))
+		line.Add(blank)
+		return line
+	}
+	m := f.path[f.turn-1]
+	piece := pieces[m.piece]
+	line.Add(container.NewCenter(row(14, icon(piece.art, 74), icon(arrows[m.direction], 65))))
+	line.Add(container.NewCenter(heading(piece.name + " " + m.direction)))
+	return line
+}
+
+func (f *figures) review(v *view) fyne.CanvasObject {
+	viewing, next := "Solution", "Next board"
+	if f.showGuesses {
+		viewing = "Your picks"
+	}
+	if f.boards == boardsPerBlock {
+		next = "Results"
+	}
+	if f.practice {
+		next = "Try another"
+	}
+	comparison := row(5, v.arrow("Left"), layout.NewSpacer(), container.NewCenter(label(viewing, 17, lilac, true)), layout.NewSpacer(), v.arrow("Right"))
+	return column(14, comparison, container.NewCenter(heading(fmt.Sprintf("%d / %d correct", f.hits(), f.pieces))), v.choices(f.choice, next, "Show moves"))
+}
+
+func (f *figures) resultCard() fyne.CanvasObject {
+	return column(7, container.NewCenter(icon(starIcon, 44)),
+		container.NewCenter(label(fmt.Sprintf("%d / %d", f.correct, f.boards*f.pieces), 40, mint, true)),
+		container.NewCenter(note("Shapes correct")),
+		container.NewCenter(badge(fmt.Sprintf("%d / %d perfect boards", f.perfect, f.boards))))
+}

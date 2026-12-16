@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Exercise the mobile canvas and activity owner without a device or release.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export GOWORK=off
+unset DISPLAY WAYLAND_DISPLAY
+read -r version dir < <(go list -m -f '{{.Version}} {{.Dir}}' fyne.io/fyne/v2)
+printf 'Testing Fyne %s mobile key delivery and activity handoff\n' "$version"
+
+tmp=$(mktemp -d)
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+cp go.mod go.sum "$tmp/"
+cp -R "$dir" "$tmp/fyne"
+mobile=$tmp/fyne/internal/driver/mobile
+chmod u+w "$mobile" "$mobile/app" "$mobile/app/android."{c,go} "$mobile/device_android.go"
+patch --batch --fuzz=0 -s "$mobile/app/android.go" android/controller.patch
+patch --batch --fuzz=0 -s -d "$mobile/app" -p0 < android/activity.patch
+cp android/activity.go.in "$mobile/app/handheld_owner_test.go"
+cp android/activity_test.go.in "$mobile/app/handheld_activity_test.go"
+patch --batch --fuzz=0 -s "$mobile/device_android.go" android/tap.patch
+grep -q '^const tapYOffset = 0.0 ' "$mobile/device_android.go"
+cp android/controller_keys.go.in "$mobile/app/handheld_keys.go"
+cp android/mobile_keys_test.go.in "$mobile/handheld_keys_test.go"
+cd "$tmp"
+go mod edit -replace="fyne.io/fyne/v2=$tmp/fyne"
+go test -mod=readonly -count=1 -timeout=30s -v -run '^TestHandheld(Activity|ControllerKeys)$' \
+    fyne.io/fyne/v2/internal/driver/mobile{,/app} | tee result
+# go test can exit successfully even if a fixture wasn't picked up.
+grep -Fq -- '--- PASS: TestHandheldActivity ' result
+for variant in shipped stock extended; do
+    grep -Fq -- "--- PASS: TestHandheldControllerKeys/$variant " result
+done

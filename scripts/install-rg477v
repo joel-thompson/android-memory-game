@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Explicit install/update only. Neither build nor playtesting invokes this.
+set -euo pipefail
+[[ $# == 2 ]] || { echo 'Usage: scripts/install-rg477v SERIAL APK' >&2; exit 2; }
+apk=$(realpath "$2")
+cd "$(dirname "$0")/.."
+source scripts/android-common
+verify_apk "$apk"
+device=(adb -s "$1")
+[[ $("${device[@]}" get-state) == device ]] || fail 'Device unavailable'
+abis=$("${device[@]}" shell getprop ro.product.cpu.abilist)
+api=$("${device[@]}" shell getprop ro.build.version.sdk)
+[[ ,$abis, == *,arm64-v8a,* && $api =~ ^[0-9]+$ && $api -ge 21 ]] || fail 'Check device ABI and API'
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+pull_installed() {
+  local path
+  path=$("${device[@]}" shell pm path "$id")
+  [[ $path == package:/*/base.apk && $path != *$'\n'* ]] || fail 'Expected one installed base APK'
+  "${device[@]}" pull "${path#package:}" "$tmp/base.apk" >/dev/null
+}
+
+packages=$("${device[@]}" shell pm list packages -u "$id")
+update=()
+if grep -Fxq "package:$id" <<< "$packages"; then
+  pull_installed
+  signer=$(apksigner verify --print-certs "$tmp/base.apk")
+  grep -Fxq "Signer #1 certificate SHA-256 digest: $(<"$pin")" <<< "$signer" || fail 'Installed signer differs'
+  badge=$(aapt dump badging "$tmp/base.apk")
+  [[ $badge =~ versionCode=\'([0-9]+)\' ]] || fail 'Unknown installed version'
+  ((apk_code > BASH_REMATCH[1])) || fail 'Choose a higher build code'
+  update=(-r)
+elif [[ -n $packages && $packages != package:* ]]; then
+  fail 'Cannot determine installed package state'
+fi
+"${device[@]}" install "${update[@]}" "$apk"
+pull_installed
+cmp -s "$apk" "$tmp/base.apk" || fail 'Installed APK differs; inspect device before retrying'
+echo "Verified installed $id $apk_version ($apk_code). To register: scripts/register-es-de $1"

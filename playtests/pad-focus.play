@@ -1,0 +1,7 @@
+A A shot:study
+press:Start pad:blur pad:focus release:Start shot:paused
+motion:0:1:0 pad:blur pad:focus motion:0:1:0 wait:500 shot:latched
+motion:cancel background Up A foreground shot:retained
+Up A shot:replacement
+background foreground shot:pausedAgain
+Down A shot:catalog

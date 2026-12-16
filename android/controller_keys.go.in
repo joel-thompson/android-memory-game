@@ -1,0 +1,17 @@
+package app
+
+import "fyne.io/fyne/v2/internal/driver/mobile/event/key"
+
+var padCodes = map[string]key.Code{
+	"Left": key.CodeLeftArrow, "Right": key.CodeRightArrow,
+	"Up": key.CodeUpArrow, "Down": key.CodeDownArrow,
+	"A": key.CodeA, "B": key.CodeB, "X": key.CodeX, "Y": key.CodeY,
+	"F1": key.CodeF1, "F2": key.CodeF2, "F3": key.CodeF3, "F4": key.CodeF4,
+	"F5": key.CodeF5, "F6": key.CodeF6, "F7": key.CodeF7, "F8": key.CodeF8,
+	"F9": key.CodeF9, "F10": key.CodeF10, "F11": key.CodeF11,
+}
+
+// ControllerKey is shared verbatim by the staged NDK adapter and the host probe.
+func ControllerKey(name string) key.Event {
+	return key.Event{Code: padCodes[name], Direction: key.DirPress}
+}

@@ -1,0 +1,40 @@
+# Sourced by the Android scripts from the project root.
+fail() { echo "$*" >&2; exit 1; }
+id=$(<app.id)
+name=$(<app.name)
+[[ $id =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || fail 'Invalid app.id (use a lowercase reverse-domain ID)'
+[[ $id != com.example.tileboard ]] || fail 'Create a project with its own app.id before signing, building or installing'
+[[ $name =~ ^[A-Za-z0-9][A-Za-z0-9\ -]*$ ]] || fail 'Invalid app.name (use letters, digits, spaces and hyphens)'
+
+# Standard environment variables take precedence over the local toolchain.
+tools="$HOME/.local/share/summit-spark-tools"
+if [[ -z ${JAVA_HOME:-} && -d $tools/jdk/jdk-17.0.20.1+1 ]]; then
+  export JAVA_HOME="$tools/jdk/jdk-17.0.20.1+1"
+fi
+export ANDROID_HOME=${ANDROID_HOME:-$tools/android-sdk}
+export ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}
+export PATH="${JAVA_HOME:+$JAVA_HOME/bin:}$ANDROID_HOME/build-tools/35.0.1:$ANDROID_HOME/platform-tools:$HOME/.local/share/android-build-tools/bundletool-1.18.3:$PATH:$(go env GOPATH)/bin"
+keydir=${RG477V_SIGNING_DIR:-$HOME/.local/share/$id/android-signing}
+[[ $keydir == /* ]] || fail 'RG477V_SIGNING_DIR must be an absolute path'
+ks=$keydir/release.p12 pass=$keydir/passphrase pin=android/release-cert.sha256
+
+fingerprint() {
+  keytool -exportcert -alias release -keystore "$ks" -storepass:file "$pass" | sha256sum | cut -d' ' -f1
+}
+
+verify_apk() {
+  local apk=$1 signer badge field
+  [[ -f $apk && -f $pin ]] || fail 'Missing APK or pinned release certificate'
+  signer=$(apksigner verify --verbose --print-certs "$apk")
+  grep -Fxq "Signer #1 certificate SHA-256 digest: $(<"$pin")" <<< "$signer" || fail 'APK signer mismatch'
+  badge=$(aapt dump badging "$apk")
+  grep -Fq "package: name='$id' " <<< "$badge" || fail 'Wrong APK package'
+  grep -Fxq "application-label:'$name'" <<< "$badge" || fail 'Wrong APK name'
+  for field in "sdkVersion:'21'" "targetSdkVersion:'36'" "native-code: 'arm64-v8a'"; do
+    grep -Fxq "$field" <<< "$badge" || fail "Expected $field; review toolchain before shipping"
+  done
+  grep -q '^launchable-activity:' <<< "$badge" || fail 'No launcher activity'
+  if grep -q '^application-debuggable' <<< "$badge"; then fail 'Unexpected debug APK'; fi
+  [[ $badge =~ versionCode=\'([0-9]+)\'\ versionName=\'([0-9.]+)\' ]] || fail 'Missing version'
+  apk_code=${BASH_REMATCH[1]} apk_version=${BASH_REMATCH[2]}
+}

@@ -1,0 +1,112 @@
+package app
+
+import (
+	"log"
+
+	"fyne.io/fyne/v2/internal/driver/mobile/event/lifecycle"
+)
+
+// NativeActivity callbacks are serialized on Android's main thread. The GL
+// loop and input looper still own their resources; never use an old callback
+// to tear down whatever happens to be attached to those loops now.
+type activityOwner struct {
+	current *nativeActivity
+	window  *nativeWindow
+	queue   *nativeQueue
+	resumed bool
+	focused bool
+}
+
+func (o *activityOwner) create(a *nativeActivity) {
+	if o.current != nil {
+		// Back can launch the replacement before destroying its predecessor.
+		// Detach while the old handles are valid, before accepting new ones.
+		log.Printf("RG477V: replacing activity before destroy (window=%t queue=%t)", o.window != nil, o.queue != nil)
+		o.destroy(o.current)
+	}
+	o.current = a
+}
+
+func (o *activityOwner) destroy(a *nativeActivity) {
+	if a != o.current {
+		return
+	}
+	if o.focused {
+		o.focus(a, false)
+	}
+	if o.queue != nil {
+		o.detach(a, o.queue)
+	}
+	if o.window != nil {
+		o.closeWindow(a, o.window)
+	}
+	*o = activityOwner{}
+	activityStage <- lifecycle.StageDead
+}
+
+func (o *activityOwner) focus(a *nativeActivity, focused bool) {
+	if a == o.current {
+		o.focused = focused
+		controllerFocus(focused)
+	}
+}
+
+func (o *activityOwner) attach(a *nativeActivity, q *nativeQueue) {
+	if a != o.current {
+		return
+	}
+	inputQueue <- q
+	<-inputQueueDone
+	o.queue = q
+}
+
+func (o *activityOwner) detach(a *nativeActivity, q *nativeQueue) {
+	if a == o.current && q == o.queue {
+		o.attach(a, nil)
+	}
+}
+
+func (o *activityOwner) openWindow(a *nativeActivity, w *nativeWindow) {
+	if a != o.current {
+		return
+	}
+	windowCreated <- w
+	o.window = w
+	o.updateStage()
+}
+
+func (o *activityOwner) redraw(a *nativeActivity, w *nativeWindow) {
+	if a == o.current && w == o.window {
+		windowRedrawNeeded <- w
+		<-windowRedrawDone
+	}
+}
+
+func (o *activityOwner) closeWindow(a *nativeActivity, w *nativeWindow) {
+	if a == o.current && w == o.window {
+		windowDestroyed <- w
+		o.window = nil
+	}
+}
+
+// A quick Home/return can pause and resume without destroying the surface.
+// Window focus alone (e.g. the notification shade) is not an activity pause.
+func (o *activityOwner) setResumed(a *nativeActivity, resumed bool) {
+	if a != o.current {
+		return
+	}
+	o.resumed = resumed
+	o.updateStage()
+}
+
+// Keep stage changes on the GL loop, ordered with surface creation and loss.
+func (o *activityOwner) updateStage() {
+	if o.window == nil {
+		return
+	}
+	if o.resumed {
+		activityStage <- lifecycle.StageFocused
+	} else {
+		activityStage <- lifecycle.StageVisible
+	}
+}

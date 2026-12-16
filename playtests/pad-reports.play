@@ -1,0 +1,6 @@
+press:Start shot:pending
+press:Select release:Start release:Select Select+Start shot:chords
+press:A repeat:A press:A release:A shot:once
+motion:1:0:0.6 press:Right motion:cancel release:Right shot:merged
+A Start shot:paused
+Down A shot:fresh

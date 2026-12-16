@@ -1,0 +1,11 @@
+A A shot:study
+wait:3050 press:Right A B Select shot:hidden
+wait:6000 shot:recall
+release:Right Right shot:fresh
+A shot:second
+A B shot:undo
+A A shot:review
+A shot:next
+Start B shot:paused
+A shot:replacement
+Start Down A shot:catalog

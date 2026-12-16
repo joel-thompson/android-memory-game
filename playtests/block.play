@@ -1,0 +1,16 @@
+# Level 1: two center guesses, Done, Next. Never perfect, even by chance.
+A A
+wait:9700 A A A shot:first
+A wait:9700 A A A A
+wait:9700 A A A A
+wait:9700 A A A A
+wait:9700 A A A shot:half
+A wait:9700 A A A A
+wait:9700 A A A A
+wait:9700 A A A A
+wait:9700 A A A A
+wait:9700 A A A shot:last
+A Start shot:results
+Select B shot:restored
+A shot:again
+Start Down A shot:catalog

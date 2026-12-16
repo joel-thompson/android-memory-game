@@ -1,0 +1,16 @@
+--- android.go
++++ android.go
+@@ -165,5 +165,6 @@
+ //export onWindowFocusChanged
+ func onWindowFocusChanged(activity *C.ANativeActivity, hasFocus C.int) {
++	owner.focus(activity, hasFocus != 0)
+ }
+ 
+ //export onNativeWindowCreated
+@@ -590,3 +591,6 @@
+ func processEvent(env *C.JNIEnv, e *C.AInputEvent) bool {
++	if controllerEvent(e) {
++		return true
++	}
+ 	switch C.AInputEvent_getType(e) {
+ 	case C.AINPUT_EVENT_TYPE_KEY:

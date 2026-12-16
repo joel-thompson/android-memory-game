@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Run a native app on a private Linux display. Each start creates a separate session.
+set -euo pipefail
+umask 077
+usage() { echo 'Usage: ui start [small] [--pad] [--record [--audio]] | ui play SESSION [ACTION ...] | ui replay ACTIONS.play | ui shot SESSION | ui click SESSION X Y | ui key SESSION KEYSYM | ui stop SESSION | ui inspect SESSION [REPLAY] | ui clean [--delete] SESSION ...' >&2; exit 2; }
+normal='1280x960 2'
+small='620x400 1'
+player=(/usr/bin/python3 -I "$(dirname "$0")/ui-play.py")
+
+case ${1:-} in
+  inspect|clean) exec /usr/bin/python3 -I "$(dirname "$0")/ui-evidence.py" "$@" ;;
+esac
+
+if [[ ${1:-} == replay ]]; then
+  [[ $# == 2 && -f $2 ]] || usage
+  # Only accept recorded profiles. Never interpret file contents as shell arguments.
+  IFS= read -r header <"$2" || { echo 'Missing recording header' >&2; exit 1; }
+  if [[ -e $(dirname "$2")/incomplete || -e $(dirname "$2")/non-replayable ]]; then
+    echo 'Unsafe recording; inspect the original session instead.' >&2; exit 1
+  fi
+  case "${header% *}" in
+    "handheld-v1 desktop $normal") profile=() ;;
+    "handheld-v1 desktop $small") profile=(small) ;;
+    "handheld-v1 pad $normal") profile=(--pad) ;;
+    "handheld-v1 pad $small") profile=(small --pad) ;;
+    *) echo 'Expected a compatible recording. For authored recipes use ui play SESSION < FILE.' >&2; exit 1 ;;
+  esac
+  case "${header##* }" in
+    silent) ;;
+    audio) profile+=(--audio) ;;
+    *) echo 'Unknown recording type' >&2; exit 1 ;;
+  esac
+  s=
+  trap 'if [[ -n $s && ! -e $s/stop ]]; then touch "$s/aborted"; "$0" stop "$s"; fi' EXIT
+  trap 'exit 130' INT TERM HUP
+  s=$("$0" start --record "${profile[@]}")
+  "${player[@]}" replay "$s" "$2" >&2 & reader=$!
+  wait "$reader"
+  "$0" stop "$s"
+  trap - EXIT INT TERM HUP
+  printf '%s\n' "$s"
+  exit 0
+fi
+
+if [[ ${1:-} == start ]]; then
+  shift
+  profile=$normal record=no mode=desktop capture=silent
+  for arg; do
+    case $arg in
+      small) [[ $profile == "$normal" ]] || usage; profile=$small ;;
+      --pad) [[ $mode == desktop ]] || usage; mode=pad ;;
+      --record) [[ $record == no ]] || usage; record=yes ;;
+      --audio) [[ $capture == silent ]] || usage; capture=audio ;;
+      *) usage ;;
+    esac
+  done
+  read -r size scale <<<"$profile"
+  required=(xvfb-run Xvfb xauth xdotool dbus-run-session setsid)
+  tags=()
+  if [[ $mode == pad ]]; then tags+=(virtualpad); fi
+  if [[ $capture == audio ]]; then
+    [[ $record == yes ]] || usage
+    tags+=(sound)
+    required+=(pactl parec)
+  fi
+  for cmd in "${required[@]}"; do command -v "$cmd" >/dev/null || { echo "Missing: $cmd" >&2; exit 1; }; done
+  /usr/bin/python3 -I -c '
+import sys
+assert sys.version_info >= (3, 10), "UI sessions require Python 3.10+"
+from Xlib.ext import xtest
+from PIL import features
+assert features.check_feature("xcb"), "Pillow requires XCB"
+'
+  audio_env=()
+  if [[ $capture == audio ]]; then
+    server="unix:${XDG_RUNTIME_DIR:?Need a local PulseAudio or PipeWire-Pulse server}/pulse/native"
+    audio_env=(PULSE_SERVER="$server")
+    pactl -s "$server" -f json info >/dev/null || { echo 'Recording needs pactl with JSON and a running local Pulse server' >&2; exit 1; }
+  fi
+  cd "$(dirname "$0")/.."
+  s=$(mktemp -d /tmp/fyne-ui.XXXXXXXX)
+  trap 'rm -rf -- "$s"' EXIT
+  mkdir -m 700 "$s"/{home,run,tmp} "$s/home/.cache"
+  echo "Visual session: $s (startup log: $s/session.log)" >&2
+  go build -tags "$(IFS=,; echo "${tags[*]}")" -o "$s/app" .
+  echo 'Session did not finish' >"$s/incomplete"
+  if [[ $record == yes ]]; then
+    go version -m "$s/app" >"$s/session.log"
+  fi
+  scripts=$PWD/scripts
+  cd "$s"
+  # Detach the whole owner from terminal signals. Until handoff, cancellation requests cleanup.
+  trap 'touch aborted stop' EXIT
+  trap 'exit 130' INT TERM HUP
+  env -i PATH=/usr/bin:/bin HOME="$s/home" TMPDIR="$s/tmp" LANG=C.UTF-8 XDG_RUNTIME_DIR="$s/run" LIBGL_ALWAYS_SOFTWARE=1 \
+    FYNE_SCALE="$scale" "${audio_env[@]}" setsid bash -ec '
+      cleanup() {
+        rm -rf --one-file-system -- home run tmp app auth window display display.tmp ||
+          echo "Private session files still busy" >>incomplete
+        touch ended
+      }
+      trap cleanup EXIT
+      "$@"
+    ' ui xvfb-run -a -f "$s/auth" -s "-screen 0 ${size}x24 -nolisten tcp -r" \
+      dbus-run-session --config-file="$scripts/ui-dbus.conf" -- \
+        /usr/bin/python3 -Iu "$scripts/ui-session.py" "$size" "$record" "$mode" "$capture" </dev/null >>session.log 2>&1 & runner=$!
+  for ((i=0; i<300; i++)); do
+    if [[ -s display && ! -e ended ]]; then printf '%s\n' "$s"; trap - EXIT; exit 0; fi
+    kill -0 "$runner" 2>/dev/null || break
+    sleep .1
+  done
+  [[ ! -s incomplete ]] || head -1 incomplete >&2
+  echo "Session startup failed; see $s/session.log" >&2; exit 1
+fi
+
+[[ $# -ge 2 ]] || usage
+s=$2
+[[ $s =~ ^/tmp/fyne-ui\.[[:alnum:]]{8}$ && -d $s && -O $s && ! -L $s ]] || { echo 'Invalid private session directory' >&2; exit 1; }
+if [[ $1 == stop ]]; then
+  [[ $# == 2 ]] || usage; touch "$s/stop"
+  for ((i=0; i<200; i++)); do
+    if [[ -e $s/ended ]]; then
+      if [[ -e $s/incomplete ]]; then
+        head -1 "$s/incomplete" >&2
+        echo "Incomplete session; see $s/session.log" >&2; exit 1
+      fi
+      if [[ -f $s/non-replayable ]]; then
+        echo "Capture saved but not replayable: $s (lost, partial or uncertain action)" >&2; exit 1
+      fi
+      if [[ -f $s/actions.play ]]; then echo "Recording: $s (actions.play, trace.jsonl and any captures)" >&2; fi
+      exit 0
+    fi
+    sleep .1
+  done
+  echo "Shutdown not confirmed; see $s/session.log" >&2; exit 1
+fi
+case $1 in
+  play) ;;
+  shot) [[ $# == 2 ]] || usage ;;
+  click) [[ $# == 4 && $3 =~ ^[0-9]+$ && $4 =~ ^[0-9]+$ ]] || usage ;;
+  key) [[ $# == 3 && $3 =~ ^[[:alnum:]_+]+$ ]] || usage ;;
+  *) usage ;;
+esac
+exec "${player[@]}" "$@"

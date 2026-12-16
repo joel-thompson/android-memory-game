@@ -1,0 +1,8 @@
+/bin/
+/.local/
+*.p12
+*.keystore
+*.jks
+passphrase
+__pycache__/
+.ruff_cache/

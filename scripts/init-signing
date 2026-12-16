@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# One-time setup for a NEW app only. Never called from build or install.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+source scripts/android-common
+[[ $# == 1 && $1 == "$id" ]] || fail "New apps only: scripts/init-signing $id"
+[[ ! -e $pin && ! -L $pin ]] || fail 'Certificate already pinned. Restore the original signing directory.'
+[[ $(realpath -m "$keydir") != "$(pwd -P)"/* ]] || fail 'Keep release keys outside the project'
+command -v keytool >/dev/null && command -v openssl >/dev/null || fail 'Install JDK 17 and OpenSSL'
+mkdir -p "$(dirname "$keydir")"
+mkdir "$keydir" || fail 'Refusing to replace an existing signing directory'
+openssl rand -hex 32 > "$pass"
+keytool -genkeypair -alias release -keystore "$ks" -storetype PKCS12 -storepass:file "$pass" \
+  -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=$id"
+digest=$(fingerprint)
+(set -C; printf '%s\n' "$digest" > "$pin")
+printf 'Pinned public certificate in %s. Back up this PRIVATE directory securely: %s\n' "$pin" "$keydir"
