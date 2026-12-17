@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math"
 	"math/rand/v2"
 	"time"
 )
@@ -15,10 +14,9 @@ var levels = [...]level{
 }
 
 const (
-	boardsPerBlock = 10
-	studyTime      = 3 * time.Second
-	cueTime        = 1250 * time.Millisecond
-	gapTime        = 250 * time.Millisecond
+	studyTime = 3 * time.Second
+	cueTime   = 1250 * time.Millisecond
+	gapTime   = 250 * time.Millisecond
 )
 
 type positions [3]int
@@ -122,37 +120,17 @@ func deal(l level, pick func(int) int) round {
 	}
 }
 
-type phase int
-
-const (
-	walkthrough phase = iota
-	memorize
-	cue
-	gap
-	recall
-	confirm
-	reveal
-	replay
-)
-
 type figures struct {
-	practice                 bool
-	boards, correct, perfect int
-
+	recallBoard
+	cueClock
 	round
-	phase           phase
-	turn            int       // number of moves presented
-	due             time.Time // phase boundary, not the next countdown tick
-	secondsLeft     int       // displayed during timed study only
 	cursor, entered int
 	guesses         positions
-	showGuesses     bool
-	choice          int
 }
 
 func newFigures(difficulty int, practice bool, now time.Time) *figures {
 	// Treat the worked example as the previous layout for the first deal.
-	f := &figures{practice: practice, round: round{level: levels[difficulty], start: example.start}}
+	f := &figures{recallBoard: recallBoard{practice: practice}, round: round{level: levels[difficulty], start: example.start}}
 	f.fresh(now)
 	return f
 }
@@ -162,24 +140,10 @@ func (f *figures) fresh(now time.Time) {
 	for r.start == f.start {
 		r = deal(f.level, rand.IntN)
 	}
-	*f = figures{practice: f.practice, boards: f.boards, correct: f.correct,
-		perfect: f.perfect, round: r, phase: memorize}
+	*f = figures{recallBoard: f.nextBoard(), round: r}
 	if !f.practice {
-		f.due = now.Add(studyTime)
-		f.secondsLeft = int(studyTime / time.Second)
+		f.cueClock = startCues(now, f.moves, studyTime, cueTime, gapTime)
 	}
-}
-
-// Move the phase boundary by exactly the time spent in Pause. This also
-// preserves the fraction of a second until the next countdown change.
-func (f *figures) resume(pausedFor time.Duration) {
-	if !f.due.IsZero() {
-		f.due = f.due.Add(pausedFor)
-	}
-}
-
-func (f *figures) canRestart() bool {
-	return f.phase != reveal && f.phase != replay
 }
 
 func (f *figures) restart(now time.Time) {
@@ -190,31 +154,14 @@ func (f *figures) restart(now time.Time) {
 	}
 }
 
-// Count back from the original study deadline so late ticks don't extend it.
-func (f *figures) deadline() time.Time {
-	if f.secondsLeft > 1 {
-		return f.due.Add(-time.Duration(f.secondsLeft-1) * time.Second)
-	}
-	return f.due
-}
-
 func (f *figures) advance(now time.Time) bool {
-	if f.due.IsZero() || now.Before(f.deadline()) {
+	switch f.tick(now) {
+	case noTick:
 		return false
-	}
-	if now.Before(f.due) {
-		f.secondsLeft = int(math.Ceil(f.due.Sub(now).Seconds()))
-		return true
-	}
-	// A late tick may skip a number, but every cue gets its full duration.
-	f.secondsLeft = 0
-	if f.phase == cue {
-		f.phase, f.due = gap, now.Add(gapTime)
-	} else {
+	case hideCue:
+		f.phase = gap
+	case showCue, cuesOver:
 		f.nextCue()
-		if f.phase == cue {
-			f.due = now.Add(cueTime)
-		}
 	}
 	return true
 }
@@ -245,32 +192,10 @@ func (f *figures) score() (hits int, matched [3]bool) {
 	return hits, matched
 }
 
-func (f *figures) submit() {
-	f.phase, f.choice, f.showGuesses = reveal, 0, false
-	if f.practice {
-		return
-	}
-	hits, _ := f.score()
-	f.boards++
-	f.correct += hits
-	if hits == f.pieces {
-		f.perfect++
-	}
-}
-
 func (f *figures) handle(a action, now time.Time) outcome {
 	switch f.phase {
 	case walkthrough, replay:
-		switch {
-		case a.key == "A" && f.turn < f.moves:
-			f.turn++
-		case a.key != "A" && a.key != "B":
-			return ignored
-		case f.phase == walkthrough:
-			return finished
-		default:
-			f.phase = reveal
-		}
+		return f.stepVisible(a, f.moves)
 	case memorize, cue, gap:
 		if !f.practice || a.key != "A" {
 			return ignored
@@ -279,26 +204,7 @@ func (f *figures) handle(a action, now time.Time) outcome {
 	case recall, confirm:
 		return f.answer(a)
 	case reveal:
-		switch a.key {
-		case "Left", "Right":
-			f.showGuesses = !f.showGuesses
-		case "Up", "Down":
-			return choose(&f.choice, a.key, 2)
-		case "Choice", "A":
-			if a.key == "Choice" {
-				f.choice = a.index
-			}
-			switch {
-			case f.choice == 1:
-				f.phase, f.turn, f.choice, f.showGuesses = replay, 0, 0, false
-			case f.boards == boardsPerBlock:
-				return finished
-			default:
-				f.fresh(now)
-			}
-		default:
-			return ignored
-		}
+		return f.reviewAction(a, now, f.fresh)
 	}
 	return changed
 }
@@ -313,7 +219,8 @@ func (f *figures) answer(a action) outcome {
 		if a.key != "A" {
 			return ignored
 		}
-		f.submit()
+		hits, _ := f.score()
+		f.submit(hits, f.pieces)
 		return changed
 	}
 	switch a.key {

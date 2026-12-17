@@ -141,7 +141,7 @@ func TestScoredTimingAndPlacement(t *testing.T) {
 }
 
 func TestVisibleExample(t *testing.T) {
-	f := &figures{round: example, phase: walkthrough}
+	f := &figures{round: example, recallBoard: recallBoard{phase: walkthrough}}
 	for _, key := range []string{"X", "Select", "Right", "Cell"} {
 		if f.key(key) != ignored {
 			t.Fatalf("%s changed example", key)
@@ -196,7 +196,7 @@ func TestPracticeAndPartialCredit(t *testing.T) {
 		t.Fatal("practice scored")
 	}
 	for guesses, want := range map[positions]int{{5, 5}: 1, {4, 5}: 0, {5, 4}: 2} {
-		g := figures{round: example, phase: confirm, guesses: guesses, boards: 9}
+		g := figures{round: example, recallBoard: recallBoard{phase: confirm, boards: 9}, guesses: guesses}
 		g.key("A")
 		if g.correct != want || g.key("A") != finished || g.boards != 10 {
 			t.Fatal(g)

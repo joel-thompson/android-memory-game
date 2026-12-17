@@ -56,7 +56,7 @@ func TestHelpByPage(t *testing.T) {
 	key := func(k string) { v.act(action{key: k}) }
 	key("Select")
 	seen := checkScreen(t, v, "Library help", "Memory Game", "Open a challenge", "Find the rules", "Back")
-	if len(v.targets) != 1 || seen["Try example"] || seen["Controls"] || seen[v.model.current().title] || seen["Use Up and Down to browse the library."] {
+	if len(v.targets) != 1 || seen["Try example"] || seen["Controls"] || seen[v.model.current().title] || !seen["Use Up and Down to browse the library."] {
 		t.Fatal("library help shows game actions or unavailable navigation")
 	}
 	test.Tap(v.onlyTarget(t, action{key: "B"}))
@@ -294,7 +294,7 @@ func TestPauseChoices(t *testing.T) {
 		{reveal, false, ""},
 		{replay, false, ""},
 	} {
-		f := &figures{practice: tc.practice, round: example, phase: tc.phase, turn: 1}
+		f := &figures{round: example, recallBoard: recallBoard{practice: tc.practice, phase: tc.phase, turn: 1}}
 		v.model.active, v.model.page = f, playing
 		if !tc.practice {
 			f.boards, f.correct = 9, 12
@@ -466,54 +466,52 @@ func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	press(fyne.KeyDown)
 	press(fyne.KeyDown)
 	press(fyne.KeyA)
-	second := v.model.current()
-	second.id = "other"
-	v.model.catalog = append(v.model.catalog, second)
 	press(fyne.KeyDown)
-	if v.coverID != second.id {
+	if v.coverID != "updating-boxes" {
 		t.Fatal("library still shows the first cover")
 	}
 	press(fyne.KeyA)
 	press(fyne.KeyA)
-	f := v.model.active.(*figures)
+	b := v.model.active.(*boxes)
 	v.tick(old, time.Now().Add(time.Hour))
-	if f.phase != memorize || v.timer == old {
+	if b.phase != memorize || v.timer == old {
 		t.Fatal("stale timer")
 	}
 	for _, want := range []string{"2", "1"} {
 		v.timer.Stop()
-		v.tick(v.timer, f.deadline())
+		v.tick(v.timer, b.deadline())
 		checkScreen(t, v, "Memorize", want)
 		v.refresh()
-		if f.phase != memorize || f.turn != 0 || v.timer == nil {
-			t.Fatal("countdown", f)
+		if b.phase != memorize || b.turn != 0 || v.timer == nil {
+			t.Fatal("countdown", b)
 		}
 	}
 	v.timer.Stop()
-	v.tick(v.timer, f.deadline())
-	if f.phase != cue || v.targets[action{"Cell", 1}] != nil {
-		t.Fatal(f)
+	v.tick(v.timer, b.deadline())
+	if b.phase != cue || v.targets[action{"Box", 1}] != nil {
+		t.Fatal(b)
 	}
 	v.refresh()
-	if f.turn != 1 {
+	if b.turn != 1 {
 		t.Fatal("redraw advanced play")
+	}
+}
+
+func checkMarks(t *testing.T, v *view, want ...fyne.Resource) {
+	t.Helper()
+	var got []fyne.Resource
+	for _, obj := range test.LaidOutObjects(v.content) {
+		if img, ok := obj.(*canvas.Image); ok && (img.Resource == correctIcon || img.Resource == incorrectIcon) {
+			got = append(got, img.Resource)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got marks %v, want %v", got, want)
 	}
 }
 
 func TestReviewFeedback(t *testing.T) {
 	v := testView(t)
-	checkMarks := func(want ...fyne.Resource) {
-		t.Helper()
-		var got []fyne.Resource
-		for _, obj := range test.LaidOutObjects(v.content) {
-			if img, ok := obj.(*canvas.Image); ok && (img.Resource == correctIcon || img.Resource == incorrectIcon) {
-				got = append(got, img.Resource)
-			}
-		}
-		if !slices.Equal(got, want) {
-			t.Fatalf("got marks %v, want %v", got, want)
-		}
-	}
 	key := func(k string) { v.act(action{key: k}) }
 	for _, tc := range []struct {
 		guesses          positions
@@ -525,24 +523,24 @@ func TestReviewFeedback(t *testing.T) {
 		{positions{4, 4}, incorrectIcon, correctIcon, 1},
 		{positions{5, 4}, correctIcon, correctIcon, 2},
 	} {
-		f := &figures{round: example, phase: recall, cursor: 4}
+		f := &figures{round: example, recallBoard: recallBoard{phase: recall}, cursor: 4}
 		v.model.active, v.model.page = f, playing
 		for _, cell := range tc.guesses[:f.pieces] {
 			v.act(action{"Cell", cell})
-			checkMarks()
+			checkMarks(t, v)
 		}
 		checkScreen(t, v, "Done")
 		key("A")
 		checkScreen(t, v, "Solution")
-		checkMarks(tc.circle, tc.triangle)
+		checkMarks(t, v, tc.circle, tc.triangle)
 		key("Left")
 		checkScreen(t, v, "Your picks")
-		checkMarks(tc.circle, tc.triangle)
+		checkMarks(t, v, tc.circle, tc.triangle)
 		key("Down")
 		key("A")
-		checkMarks()
+		checkMarks(t, v)
 		key("B")
-		checkMarks(tc.circle, tc.triangle)
+		checkMarks(t, v, tc.circle, tc.triangle)
 		if f.boards != 1 || f.correct != tc.hits {
 			t.Fatalf("replay changed score for %v: %+v", tc.guesses, f)
 		}

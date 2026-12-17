@@ -12,7 +12,7 @@ Touch shortcut → selected target ───────────────
                                                         ↘ optional cue
 ```
 
-[main.go](../main.go) owns startup and foreground callbacks. [window.go](../window.go) binds the real canvas; the testable [view](../view.go) has no window dependency. Keep the UI thread as the sole model writer. [board.go](../board.go) owns library focus, navigation and the active session. The [catalog](../catalog.go) connects each challenge to the shell. [Moving Figures](../figures.go) owns its phases, generated path, unsubmitted guesses, deadlines and score. Route from model state, not widget visibility. Use the action's result for one-time effects; never infer them from what you draw.
+[main.go](../main.go) owns startup and foreground callbacks. [window.go](../window.go) binds the real canvas; the testable [view](../view.go) has no window dependency. Keep the UI thread as the sole model writer. [board.go](../board.go) owns library focus, navigation and the active session. The [catalog](../catalog.go) connects each challenge to the shell. [Moving Figures](../figures.go) and [Updating Boxes](../boxes.go) own their generated paths, drafts, legal actions and answer comparisons. They use a [cue clock](../cues.go) and [board tally and review](../recall.go) without making the shell depend on either. Route from model state, not widget visibility. Use the action's result for one-time effects; never infer them from what you draw.
 
 Use `model.back` for menu cancellation, not confirmation of the current selection. Check B with Restart and exit highlighted: it must resume the exact state, never reset a board or change a score. During play the session still owns B, for example to undo a guess.
 

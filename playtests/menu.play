@@ -2,8 +2,11 @@ B X Y L2 Start shot:ignored
 Select shot:help
 A Down Select Start shot:inert
 B shot:library
-press:Down A wait:550 shot:held
-release:Down Down shot:practice
+press:Down shot:boxes A wait:550 shot:held
+release:Down Down shot:boxPractice
+B shot:boxReturn
+Up A shot:figures
+Down shot:practice
 Right shot:mode
 press:Down Select wait:450 shot:setupHelp
 release:Down Down Down shot:choice

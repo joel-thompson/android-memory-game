@@ -108,10 +108,16 @@ func (v *view) preview(c challenge) screen {
 		details.Add(row(8, icon(clockIcon, 18), label(c.length, 15, soft, true)))
 		details.Add(layout.NewSpacer())
 		details.Add(v.button("Open challenge", "", true, action{key: "A"}))
+		if m.selected > 0 {
+			s.hints = append(s.hints, hint{key: "Up", text: "Previous game"})
+		}
+		if m.selected+1 < len(m.catalog) {
+			s.hints = append(s.hints, hint{key: "Down", text: "Next game", alternate: "Previous game"})
+		}
 		if len(m.catalog) > 1 {
 			s.status = fmt.Sprintf("Challenge %d / %d", m.selected+1, len(m.catalog))
 		}
-		s.hints = []hint{{key: "A", text: "Open"}, {key: "Select", text: "Help"}}
+		s.hints = append(s.hints, hint{key: "A", text: "Open"}, hint{key: "Select", text: "Help"})
 	} else {
 		s.status = "Choose a mode"
 		count := len(c.levels)

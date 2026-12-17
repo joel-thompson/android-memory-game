@@ -4,52 +4,12 @@ import (
 	"fmt"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/layout"
 )
 
-func (f *figures) boardStatus(difficulty int) string {
-	if f.phase == walkthrough {
-		return "Example"
-	}
-	if f.practice {
-		return fmt.Sprintf("Practice    ·    Level %d    ·    Unscored", difficulty+1)
-	}
-	board := f.boards
-	if f.canRestart() {
-		board++
-	}
-	return fmt.Sprintf("Level %d    ·    Board %d / %d", difficulty+1, board, boardsPerBlock)
-}
-
-func (f *figures) pauseInfo(difficulty int) pauseInfo {
-	p := pauseInfo{status: f.boardStatus(difficulty), leave: "Return to library"}
-	if f.phase == walkthrough {
-		p.restart, p.leave = "Restart example", "Return to Help"
-		return p
-	}
-	if !f.practice {
-		p.leave, p.warning = "End run and return to library", "Leaving discards your score."
-	}
-	if f.canRestart() {
-		p.restart, p.note = "Restart board", "Restarting gives you a new layout."
-	}
-	return p
-}
-
 func (f *figures) playScreen(v *view) screen {
-	m := &v.model
-	status := f.boardStatus(m.difficulty)
-	if f.phase == replay {
-		status = "Replay"
-	}
 	prompt, hints := f.prompt(v)
-	width := box(panel, 0)
-	width.SetMinSize(fyne.NewSize(221, 1))
-	card := surface(inset(12, 12, container.NewStack(width, prompt)))
-	body := container.NewBorder(nil, nil, nil, card, inset(7, 0, f.grid(v)))
-	return screen{m.current().title, status, body, append(hints, hint{key: "Start", text: "Pause"})}
+	return f.boardScreen(v, f.grid(v), prompt, hints)
 }
 
 // In hidden phases there is no shape or answer object in the grid. The only
@@ -92,12 +52,7 @@ func (f *figures) grid(v *view) fyne.CanvasObject {
 }
 
 func boardCell(tokens []fyne.CanvasObject, focused bool) fyne.CanvasObject {
-	tile := box(tileFill, 14)
-	tile.StrokeWidth, tile.StrokeColor = 1, tileEdge
-	if focused {
-		tile.FillColor = rgb(0x334260)
-		tile.StrokeColor, tile.StrokeWidth = mint, 3
-	}
+	tile := tileBase(focused)
 	if len(tokens) == 0 {
 		dot := box(rgb(0x51547C), 3)
 		dot.SetMinSize(fyne.NewSquareSize(5))
@@ -137,42 +92,15 @@ func (f *figures) prompt(v *view) (fyne.CanvasObject, []hint) {
 		} else {
 			prompt = f.instruction()
 		}
-		if f.practice || f.phase == replay || f.phase == walkthrough {
-			next = "Next move"
-			if f.turn == f.moves {
-				switch f.phase {
-				case walkthrough:
-					next = "Return to Help"
-				case replay:
-					next = "Return to review"
-				default:
-					next = "Place shapes"
-				}
-			}
-			switch f.phase {
-			case walkthrough:
-				hints = []hint{{key: "B", text: "Help"}}
-			case replay:
-				hints = []hint{{key: "B", text: "Review"}}
-			}
-		}
+		next, hints = f.stepButtons(f.moves, "Next move", "Place shapes")
 	}
-	// Center the prompt in the space above the fixed action row.
-	content := column(12, layout.NewSpacer(), prompt, layout.NewSpacer())
-	if next != "" {
-		content.Add(v.button(next, "", true, action{key: "A"}))
-	}
-	return content, hints
+	return v.boardPrompt(prompt, next), hints
 }
 
-func (f *figures) startPrompt() *fyne.Container {
+func (f *figures) startPrompt() fyne.CanvasObject {
 	center := container.NewCenter
 	if f.phase == memorize && !f.practice {
-		digit := label(fmt.Sprint(f.secondsLeft), 22, mint, false)
-		digit.TextStyle.Monospace = true
-		digit.Alignment = fyne.TextAlignCenter
-		return column(10, center(icon(eyeIcon, 44)), center(heading("Memorize")),
-			digit, center(note("Moves start automatically.")))
+		return studyPrompt(f.secondsLeft, "Moves start automatically.")
 	}
 	title, first, second := "Memorize", "Remember where", "each shape starts."
 	switch f.phase {
@@ -187,7 +115,7 @@ func (f *figures) startPrompt() *fyne.Container {
 func (f *figures) instruction() *fyne.Container {
 	line := column(12, container.NewCenter(label(fmt.Sprintf("MOVE %d OF %d", f.turn, f.moves), 14, lilac, true)))
 	if f.phase == gap {
-		blank := canvas.NewRectangle(panel)
+		blank := box(panel, 0)
 		blank.SetMinSize(fyne.NewSize(1, 74+12+heading("").MinSize().Height))
 		line.Add(blank)
 		return line
@@ -200,15 +128,9 @@ func (f *figures) instruction() *fyne.Container {
 }
 
 func (f *figures) review(v *view) fyne.CanvasObject {
-	viewing, next := "Solution", "Next board"
+	viewing := "Solution"
 	if f.showGuesses {
 		viewing = "Your picks"
-	}
-	if f.boards == boardsPerBlock {
-		next = "Results"
-	}
-	if f.practice {
-		next = "Try another"
 	}
 	hits, matched := f.score()
 	marks := row(10)
@@ -222,12 +144,9 @@ func (f *figures) review(v *view) fyne.CanvasObject {
 	}
 	count := heading(fmt.Sprintf("%d / %d correct", hits, f.pieces))
 	return column(10, v.selector(viewing, true, true), container.NewCenter(count),
-		container.NewCenter(marks), v.choices(f.choice, next, "Show moves"))
+		container.NewCenter(marks), v.choices(f.choice, f.nextButton(), "Show moves"))
 }
 
 func (f *figures) resultCard() fyne.CanvasObject {
-	return column(7, container.NewCenter(icon(starIcon, 44)),
-		container.NewCenter(label(fmt.Sprintf("%d / %d", f.correct, f.boards*f.pieces), 40, mint, true)),
-		container.NewCenter(note("Shapes correct")),
-		container.NewCenter(badge(fmt.Sprintf("%d / %d perfect boards", f.perfect, f.boards))))
+	return f.scoreCard(f.pieces, "Shapes correct")
 }

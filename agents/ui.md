@@ -2,6 +2,16 @@
 
 Build widgets separately from app and window startup. A test should be able to construct the same controls and exercise their behavior without starting the desktop event loop.
 
+## One collection, different games
+
+Reuse the [menu screens](../view.go) rather than recreating them per challenge. Players should recognize setup, Help, Pause and results and know where to look for focus and button hints. Keep the dark palette, rounded panels, type sizes, mint focus ring and controller symbols consistent through play. If a common control needs improving, change the [shared primitive](../primitives.go) for the collection.
+
+Give each game its identity through its pieces, cues and playfield. Draw the cover as a simple, flat illustration of those elements in the collection palette, legible at thumbnail size. Change the playfield layout when the task benefits; a row of digits doesn't need a square grid.
+
+Compare a new challenge with an existing one side by side on both [native profiles](visual-testing.md). Browse between covers, open setup, then compare play, Pause and results. Can you tell the games apart by their artwork and still find the selected action without reading the title?
+
+## Layout and controls
+
 Choose the layout by asking **what should grow when the window grows?**
 
 - To keep a short column of controls together at its natural size, stack them in a VBox and center the group.
@@ -16,7 +26,7 @@ Start with [shared primitives](../primitives.go) for typography, spacing, panels
 
 Draw the mint focus ring inside the shared button rather than adding a marker beside the text. Fyne box layouts collapse hidden children; use `hint.reserved` for a missing shortcut without a tap target and `hint.alternate` to reserve the larger of two captions, such as Place and Done.
 
-[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. Keep the cover flat and legible at thumbnail size: use the game pieces, a single move arrow and dots instead of perspective or decoration. Reuse the rasterized library cover across menu actions; rendering it on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
+[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The Moving Figures cover uses the pieces, a single move arrow and dots instead of perspective or decoration. Reuse the rasterized library cover across menu actions; rendering it on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
 
 Keep routine directions in Help and use the footer for contextual actions. Make each advertised button shortcut tappable. A main button and footer can share an action: register both targets for the current frame, then invalidate both on redraw. Test both orders with Open and Done so neither target disables the other or acts on the next screen. Keep button references on **Controls**, separate from actionable choices like **Try example**. Group the diagrams by context and use `hint.pair()` without a tap target. Check that the rules never show the same button as both a gameplay instruction and a shortcut. Check `v.content.MinSize()` against the small window’s 612 × 392 inner area in [view tests](../view_test.go). An oversized legend can widen the native window and clip even the next page.
 

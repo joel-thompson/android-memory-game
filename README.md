@@ -1,14 +1,15 @@
 # Memory Game
 
-A controller-first challenge library for the Anbernic RG477V. The first game is **Moving Figures**: remember the shapes, follow their moves without seeing them, then put each one where it landed.
+A controller-first challenge library for the Anbernic RG477V. Browse with **Up/Down**, press **A** to open [Moving Figures](#moving-figures) or [Updating Boxes](#updating-boxes), then choose a level with **Left/Right**.
+
+- **Practice** starts a fresh, unscored board at your level. Press A to step through each hidden move or update.
+- **Play** gives you ten boards at a fixed level. Memorize the starting board during the 3 → 2 → 1 countdown. Cues start automatically, one every 1.5 seconds. Answer at your own pace.
+
+From setup or results, press **Select** for **How to play**. Press A on **Try example** to step through a visible board, or choose **Controls** for the buttons. Finish or press B to return to the rules, then B again to go back without losing your selection or results.
 
 ## Moving Figures
 
-Press **A** to open the challenge and choose a level. Memorize the starting cells, then track the shapes after they disappear. Each arrow moves just the named shape by one cell. No wrapping or overlaps.
-
-- **Practice** starts a fresh, unscored board at your level. Press A for each hidden move.
-- **Play** gives you ten boards at a fixed level. Study the layout during the 3 → 2 → 1 countdown. Moves then start automatically, one every 1.5 seconds.
-From setup or results, press **Select** for **How to play**. Press A on **Try example** to watch four moves on a visible 3 × 3 board, or choose **Controls** to see the buttons for each part of the game. Step through the example with A. Finish or press B to return to the rules, then B again to go back without losing your selection or results.
+Memorize the starting cells, then track the shapes after they disappear. Each arrow moves just the named shape by one cell. No wrapping or overlaps.
 
 | Level | Grid | Shapes | Moves |
 | --- | --- | --- | --- |
@@ -20,20 +21,37 @@ From setup or results, press **Select** for **How to play**. Press A on **Try ex
 
 Answer at your own pace. Each placement disappears before the next prompt. Choose **Done** to submit. Only then do checks and crosses show which shapes you got right. Compare **Solution** and **Your picks**, or step through **Show moves** without changing your score. Results count shapes in their correct cells and fully correct boards, not reaction speed or a general memory score. See the [research notes](research/README.md).
 
+## Updating Boxes
+
+Remember the digit in each box. After the digits disappear, **+1** or **−1** lights up in one box at a time. Update only that number in your head. Totals always stay between 0 and 9. Two boxes can finish on the same digit.
+
+In **Try example**, start at **3, 7**. Add 1 on the left, subtract 1 on the right twice, then add 1 on the left. The answer is **5, 5**. In Practice and Play you'll see only the changes, not the running totals.
+
+| Level | Boxes | Updates |
+| --- | --- | --- |
+| 1 | 2 | 4 |
+| 2 | 2 | 5 |
+| 3 | 2 | 6 |
+| 4 | 3 | 6 |
+
+On **Your answers**, every box starts blank. Pick a digit with Up/Down (Up starts at 0, Down at 9). The picker cycles; the arithmetic never wraps. Left/Right switches between unset boxes without losing your drafts. A sets the digit and advances. Your entries stay visible; **Set** means confirmed, not correct. B reopens the last digit you set, even from Done.
+
+Press A on **Done** to check all answers. Compare **Solution** and **Your answers**, or replay the calculations with **Show updates**. Only the original submission counts, one point per correct box. Results also count perfect boards.
+
 ## Controls
 
 | RG477V | Desktop | Action |
 | --- | --- | --- |
-| D-pad | Arrows | One step per press. Up/Down chooses a mode or menu action. Left/Right sets the level or compares picks. Dim arrows mark the level limits. During recall, move the highlighted shape. |
-| A | A | Confirm the highlighted option. During the example, Practice or replay, step through moves. During recall, place a shape or submit on Done. |
-| B | B | Go back one screen, including from Controls or the example to How to play. In Pause, resume exactly where you stopped, regardless of the highlighted action. During recall, undo a placement before Done. |
+| D-pad | Arrows | One step per press. Up/Down browses challenges and menu actions. Left/Right sets the level or compares answers. In Moving Figures, move the shape. In Updating Boxes, Left/Right chooses a box and Up/Down changes its digit. |
+| A | A | Confirm. Step through the example, Practice or replay. Place a shape or set a digit, then press again on Done to submit. |
+| B | B | Go back one screen. In Pause, resume regardless of the highlighted action. During recall, undo the last placement or reopen the last digit before submission. |
 | Start | F1 | Pause. Choose Resume (default), restart an unfinished board or example, or leave for the library (Help in the example). |
 | Select | F2 | From the library, open Library help. From setup or results, open How to play for that challenge. |
 | System Back | — | Pause active play and hand navigation to Android. Not controller B. |
 
-No touch or audio required. Tap a button, a recall cell or a footer shortcut to act. The diagrams on Controls are for reference, not shortcuts. During scored moves, watch without entering answers. The pad recognizes Start and Select on release; pressing both together emits a separate, unbound chord. Desktop shortcuts act independently on key down. X, Y and L2 are decoded but unbound. L1, R1 and R2 are not mapped.
+No touch or audio required. Tap buttons, footer shortcuts, recall cells or unset boxes. Tap the arrows inside the active box to change its digit. The diagrams on Controls are for reference, not shortcuts. During timed cues, watch without entering answers. The pad recognizes Start and Select on release; pressing both together emits a separate, unbound chord. Desktop shortcuts act independently on key down. X, Y and L2 are decoded but unbound. L1, R1 and R2 are not mapped.
 
-Pause or focus loss hides the board and freezes the timer. **Resume** or **B** preserves the layout, remaining time, move, cursor, guesses and review or replay position. **Restart board** deals a new layout for the same board without losing completed boards. **Restart example** rewinds the demonstration. Neither restart is available after Done.
+Pause or focus loss hides the board and freezes the timer. **Resume** or **B** preserves the layout, remaining time, cue, cursor, drafts, guesses and review or replay position. **Restart board** deals a new layout for the same board without losing completed boards. **Restart example** rewinds the demonstration. Neither restart is available after Done.
 
 **End run and return to library** discards your score immediately, without a second prompt. Scores are not saved when the process exits.
 
@@ -45,7 +63,7 @@ Use Go (see [go.mod](go.mod)), [Task](https://taskfile.dev/docs/installation) an
 sudo apt install build-essential pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
 ```
 
-For a manual launch on your desktop, run `go run .`. The default build never opens an audio device. `go run -tags sound .` enables a short tone on each placement with cgo and malgo. Agents should use the private display below, never the user's desktop.
+For a manual launch on your desktop, run `go run .`. The default build never opens an audio device. `go run -tags sound .` enables a short tone on each placement or digit confirmation with cgo and malgo. Agents should use the private display below, never the user's desktop.
 
 ```sh
 task lint
@@ -88,9 +106,10 @@ Use the [local build and install skill](.agents/skills/build-rg477v/SKILL.md) to
 
 On a connected RG477V with a controller-enabled build, record version, OS, display, input source and observed results:
 
-1. Without touch, press Select in the library. Check that only library guidance appears. From setup and results, open How to play. Check that Controls is a separate reference, B restores its highlight and Try example still opens with one A from the rules by default. Finish or leave early, then check B restores the mode, level and score. Level 5 Practice must start directly on a 4 × 4 board. Check X does nothing, then A hides the pieces. Finish a Practice board and a scored block, compare picks and replay moves. Check shape silhouettes, direction arrows, footer and insets. Confirm a held direction never moves the next cursor and Start+Select does nothing. Try a fresh action afterward.
-2. Tap the **Try example** and **Controls** buttons and the **Open**, **Place** and **Done** footer shortcuts. Expect one action each. Tap just inside a middle-row tile during recall and again during a hidden cue; only the first should place a shape. Pull down the notification shade during a timed board. Check that the board is hidden and a late Start release does nothing. Choose **Restart board**: a new layout appears at the same board number.
-3. Watch the single digits **3 → 2 → 1**: only the digit should change. Pause at 2, highlight **End run**, wait a few seconds and press B. The same board should continue from 2. Repeat during placement, review and replay: B should restore the cursor, selected comparison or current move without rescoring. Compare B in Help with system Back. Reopen after Back and after Home, both normally and as soon as the launcher appears. Verify a fresh D-pad press repaints, including when activities overlap. State should survive within the same live process. Stop on input timeout and check Android logs.
-4. With sound enabled and a safe volume, check one tone per placement and silence on resume. Inspect per-PID tracks in `dumpsys media.audio_flinger`: one stream in front, unchanged for focus-only loss, none after Home or Back, just one on return. Check rapid pause/resume without surface loss separately. A software trace cannot verify physical reports, audibility or latency.
+1. Without touch, press Select in the library. Check that only library guidance appears. From setup and results, open How to play. Check that Controls is a separate reference, B restores its highlight and Try example still opens with one A from the rules by default. Finish or leave early, then check B restores the mode, level and score. In Moving Figures, Level 5 Practice must start directly on a 4 × 4 board. Check X does nothing, then A hides the pieces. Finish a Practice board and a scored block, compare picks and replay moves. Check shape silhouettes, direction arrows, footer and insets. Confirm a held direction never moves the next cursor and Start+Select does nothing. Try a fresh action afterward.
+2. Press Down to browse to Updating Boxes. Verify the example ends at 5,5. Play Level 4 Practice, then a scored block without touch. Check readability of both signs, repeated cues and all three digits. Hold Up through a cue; recall should start blank. Release and press again for 0. Set the middle digit first and check Undo and pause preserve drafts. Compare answers, replay and return to the same library entry. Check tapping an unset box, its arrows and Set.
+3. Tap the **Try example** and **Controls** buttons and the **Open**, **Place** and **Done** footer shortcuts. Expect one action each. Tap just inside a middle-row tile during recall and again during a hidden cue; only the first should place a shape. Pull down the notification shade during a timed board. Check that the board is hidden and a late Start release does nothing. Choose **Restart board**: a new layout appears at the same board number.
+4. Watch the single digits **3 → 2 → 1**: only the digit should change. Pause at 2, highlight **End run**, wait a few seconds and press B. The same board should continue from 2. Repeat during placement, review and replay: B should restore the cursor, selected comparison or current move without rescoring. Compare B in Help with system Back. Reopen after Back and after Home, both normally and as soon as the launcher appears. Verify a fresh D-pad press repaints, including when activities overlap. State should survive within the same live process. Stop on input timeout and check Android logs.
+5. With sound enabled and a safe volume, check one tone per placement or digit confirmation and silence on resume. Inspect per-PID tracks in `dumpsys media.audio_flinger`: one stream in front, unchanged for focus-only loss, none after Home or Back, just one on return. Check rapid pause/resume without surface loss separately. A software trace cannot verify physical reports, audibility or latency.
 
 See [AGENTS.md](AGENTS.md) and [architecture](agents/architecture.md) before changing input or lifecycle behavior.

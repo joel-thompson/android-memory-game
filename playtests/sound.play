@@ -4,3 +4,8 @@ Right A shot:first
 B shot:undo
 A shot:second
 Start shot:paused B shot:resumed wait:350
+Start Down Down A Down A Down A
+A A A A A A Up shot:digit
+A shot:set
+Down Up A shot:ready
+A shot:graded wait:350

@@ -11,9 +11,6 @@ func (m *model) key(key string) outcome {
 
 func TestCatalog(t *testing.T) {
 	m := model{catalog: catalog()}
-	second := m.current()
-	second.id = "second"
-	m.catalog = append(m.catalog, second)
 	for _, key := range []string{"Up", "Start", "Start+Select", "X", "Y", "B", "L2"} {
 		if m.key(key) != ignored {
 			t.Fatal(key)
@@ -28,21 +25,24 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(m)
 	}
 	m.key("A") // Try example
+	if b := m.active.(*boxes); b.phase != walkthrough || b.boxRound != boxExample {
+		t.Fatal("expected the fixed Boxes example")
+	}
 	m.key("B") // Help
 	m.key("B") // setup
 	if m.page != options || m.choice != 1 || m.difficulty != 1 {
 		t.Fatal(m)
 	}
 	m.key("A")
-	f := m.active.(*figures)
-	if f.phase != memorize || !f.practice || f.level != levels[1] {
-		t.Fatal(f)
+	b := m.active.(*boxes)
+	if b.phase != memorize || !b.practice || b.boxLevel != boxLevels[1] {
+		t.Fatal(b)
 	}
 	m.key("Start")
 	m.key("Down")
 	m.key("Down")
 	m.key("A")
-	if m.page != library || m.current().id != "second" || m.active != nil {
+	if m.page != library || m.current().id != "updating-boxes" || m.active != nil {
 		t.Fatal(m)
 	}
 	m.key("Up")
@@ -58,7 +58,6 @@ func TestCatalog(t *testing.T) {
 
 func TestLibraryHelp(t *testing.T) {
 	m := model{catalog: catalog(), difficulty: 3}
-	m.catalog = append(m.catalog, m.current())
 	m.selected = 1
 	m.key("Select")
 	for _, a := range []action{{key: "A"}, {key: "Select"}, {key: "Up"}, {key: "Down"}, {key: "Start"}, {"Choice", 0}} {
@@ -79,7 +78,7 @@ func TestLibraryHelp(t *testing.T) {
 func TestHelpExample(t *testing.T) {
 	for _, from := range []page{options, results} {
 		m := model{catalog: catalog(), page: from, difficulty: 4, choice: 1}
-		score := figures{round: round{level: levels[4]}, phase: reveal, boards: boardsPerBlock, correct: 22, perfect: 4}
+		score := figures{round: round{level: levels[4]}, recallBoard: recallBoard{phase: reveal, boards: boardsPerBlock, correct: 22, perfect: 4}}
 		want := score
 		if from == results {
 			m.active = &score
@@ -208,8 +207,59 @@ func TestPauseAndResults(t *testing.T) {
 	}
 }
 
+func TestBoxesBlock(t *testing.T) {
+	m := model{catalog: catalog(), selected: 1, difficulty: 3}
+	m.begin(false, startTime)
+	b := m.active.(*boxes)
+	for i := 1; i <= boardsPerBlock; i++ {
+		for !m.deadline().IsZero() {
+			b.advance(m.deadline())
+		}
+		solution := b.after(b.updates)
+		for _, d := range solution[:b.count] {
+			for range d + 1 {
+				m.key("Up")
+			}
+			m.key("A")
+		}
+		if b.boards != i-1 || b.phase != confirm {
+			t.Fatal("graded before Done", b)
+		}
+		m.key("A")
+		if b.boards != i || b.perfect != i || b.correct != 3*i {
+			t.Fatal("wrong total", b)
+		}
+		m.key("A")
+	}
+	if m.page != results || b.correct != 30 {
+		t.Fatal("expected final results", m)
+	}
+	m.key("Down")
+	score := *b
+	for _, path := range [][]string{{"B"}, {"Start", "Down", "Down", "A"}, {"A", "A", "A", "A", "A"}} {
+		m.key("Select")
+		m.key("A")
+		for _, key := range path {
+			m.key(key)
+		}
+		if m.page != help || m.active != nil {
+			t.Fatal("example lost Help", path)
+		}
+		m.key("B")
+		if m.page != results || m.choice != 1 || m.active != b || *b != score {
+			t.Fatal("example changed results", path)
+		}
+	}
+	m.key("Up")
+	m.key("A")
+	again := m.active.(*boxes)
+	if m.page != playing || again == b || again.boards != 0 || again.boxLevel != b.boxLevel {
+		t.Fatal("play again", m)
+	}
+}
+
 func TestBackFromResults(t *testing.T) {
-	f := &figures{boards: boardsPerBlock, correct: 12}
+	f := &figures{recallBoard: recallBoard{boards: boardsPerBlock, correct: 12}}
 	m := model{catalog: catalog(), page: results, active: f}
 	m.key("Down")
 	m.key("Select")

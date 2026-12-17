@@ -50,6 +50,13 @@ var figuresCover = vector("moving-figures", 400, `
 <g transform="translate(265 265)">`+block+`</g>
 <path transform="translate(155 155) scale(3.75 3.75)" fill="#E6E7FF" d="`+rightArrow+`"/>`)
 
+// The highlighted update and the quiet box use the same shapes as in play.
+var boxesCover = vector("updating-boxes", 400, `
+<rect x="29" y="121" width="158" height="158" rx="26" ry="26" fill="#BCA8FF"/>
+<path fill="#1A1837" d="M76 168 H92 V192 H116 V208 H92 V232 H76 V208 H52 V192 H76 Z M123 175 L145 160 H161 V240 H142 V182 L130 190 Z"/>
+<rect x="213" y="121" width="158" height="158" rx="26" ry="26" fill="#292C51" stroke="#505581" stroke-width="5"/>
+<circle cx="292" cy="200" r="10" fill="#7077AC"/>`)
+
 func lineIcon(name, path string) fyne.Resource {
 	return vector(name, 24, `<path d="`+path+`" stroke="#E6E7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`)
 }

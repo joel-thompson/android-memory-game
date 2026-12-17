@@ -65,6 +65,16 @@ func box(fill color.Color, radius float32) *canvas.Rectangle {
 	return r
 }
 
+func tileBase(focused bool) *canvas.Rectangle {
+	tile := box(tileFill, 14)
+	tile.StrokeWidth, tile.StrokeColor = 1, tileEdge
+	if focused {
+		tile.FillColor = rgb(0x334260)
+		tile.StrokeColor, tile.StrokeWidth = mint, 3
+	}
+	return tile
+}
+
 func surface(content fyne.CanvasObject) *fyne.Container {
 	bg := box(panel, 22)
 	bg.StrokeColor, bg.StrokeWidth = edge, 1
@@ -165,6 +175,8 @@ func (h hint) pair() fyne.CanvasObject {
 	}
 	var glyph fyne.CanvasObject = label(h.key, 14, fg, true)
 	switch h.key {
+	case "Up", "Down":
+		glyph = icon(arrows[h.key], 17)
 	case "Up / Down":
 		glyph = row(1, icon(arrows["Up"], 17), icon(arrows["Down"], 17))
 	case "Left / Right":
@@ -187,7 +199,7 @@ func (v *view) legend(hints []hint) *fyne.Container {
 			continue
 		}
 		switch h.key {
-		case "A", "B", "Start", "Select":
+		case "A", "B", "Start", "Select", "Up", "Down":
 			pair = v.target(action{key: h.key}, pair)
 		}
 		keys.Add(pair)
