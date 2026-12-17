@@ -16,7 +16,7 @@ Touch shortcut → selected target ───────────────
 
 Use `model.back` for menu cancellation, not confirmation of the current selection. Check B with Restart and exit highlighted: it must resume the exact state, never reset a board or change a score. During play the session still owns B, for example to undo a guess.
 
-Keep worked examples separate from Practice. Help holds the caller’s page, choice and completed session while an example runs. The example can use the normal pause flow without overwriting the caller’s focus or results. Return to Help on completion, B or explicit exit from Pause. Test all three paths from results with Return to library focused, then check B restores the same score and selection.
+Route Select by page, not by the highlighted game. Library help is about browsing and opening challenges. Only setup and results open How to play. Keep worked examples separate from Practice. Challenge Help holds the caller’s page, choice and completed session while the player reads Controls or tries an example. The example can use the normal pause flow without overwriting the caller’s focus or results. Return to Help on completion, B or explicit exit from Pause. Test all three paths from results with Return to library focused, then check B restores the same score and selection.
 
 When work crosses threads, pass a value or an immutable snapshot. A pointer swap alone does not protect reused slice backing storage. Apply a multi-part edit together and test that a retained old snapshot stays unchanged. Do not add queues or copy-on-write just for a synchronous screen. For timers or games with a clock, separate elapsed time from paint frequency; exercise boundaries with explicit times or frame counts.
 

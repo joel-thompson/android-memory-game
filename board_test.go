@@ -24,7 +24,7 @@ func TestCatalog(t *testing.T) {
 	m.key("Down")
 	m.key("Right")
 	m.key("Select")
-	if m.page != help || m.key("Down") != ignored || m.key("Select") != ignored {
+	if m.page != help || m.key("Up") != ignored || m.key("Select") != ignored {
 		t.Fatal(m)
 	}
 	m.key("A") // Try example
@@ -56,12 +56,29 @@ func TestCatalog(t *testing.T) {
 	}
 }
 
-func TestHelpExample(t *testing.T) {
-	for _, from := range []page{library, options, results} {
-		m := model{catalog: catalog(), page: from, difficulty: 4}
-		if from != library {
-			m.choice = 1
+func TestLibraryHelp(t *testing.T) {
+	m := model{catalog: catalog(), difficulty: 3}
+	m.catalog = append(m.catalog, m.current())
+	m.selected = 1
+	m.key("Select")
+	for _, a := range []action{{key: "A"}, {key: "Select"}, {key: "Up"}, {key: "Down"}, {key: "Start"}, {"Choice", 0}} {
+		if m.page != libraryHelp || m.handle(a, startTime) != ignored || m.active != nil {
+			t.Fatalf("library help accepted %v: %+v", a, m)
 		}
+	}
+	m.key("B")
+	if m.page != library || m.selected != 1 || m.difficulty != 3 || m.helpReturn != nil {
+		t.Fatal("lost library context", m)
+	}
+	m.key("A")
+	if m.page != options {
+		t.Fatal("fresh Open did not work")
+	}
+}
+
+func TestHelpExample(t *testing.T) {
+	for _, from := range []page{options, results} {
+		m := model{catalog: catalog(), page: from, difficulty: 4, choice: 1}
 		score := figures{round: round{level: levels[4]}, phase: reveal, boards: boardsPerBlock, correct: 22, perfect: 4}
 		want := score
 		if from == results {
@@ -74,6 +91,9 @@ func TestHelpExample(t *testing.T) {
 			{"A", "A", "A", "A", "A"},           // finish
 		} {
 			m.key("Select")
+			if m.page != help || m.choice != 0 {
+				t.Fatal("Try example should be selected by default")
+			}
 			m.key("A")
 			f, ok := m.active.(*figures)
 			if !ok || m.page != playing || f.phase != walkthrough || f.round != example || f.turn != 0 {

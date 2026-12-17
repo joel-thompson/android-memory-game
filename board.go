@@ -9,7 +9,9 @@ type page int
 const (
 	library page = iota
 	options
+	libraryHelp
 	help
+	controls
 	playing
 	paused
 	results
@@ -67,16 +69,19 @@ func (m *model) handle(a action, now time.Time) outcome {
 	if a.key == "B" {
 		return m.back(now)
 	}
-	if m.page == help {
-		if a.key != "A" || m.current().example == nil {
+	if m.page == libraryHelp || m.page == controls {
+		return ignored // Reference pages only accept Back.
+	}
+	if a.key == "Select" {
+		switch m.page {
+		case library:
+			m.page = libraryHelp
+		case options, results:
+			m.helpReturn = &helpOrigin{m.page, m.choice, m.active}
+			m.page, m.choice, m.active = help, 0, nil
+		default:
 			return ignored
 		}
-		m.active, m.page = m.current().example(), playing
-		return changed
-	}
-	if a.key == "Select" && m.page != paused {
-		m.helpReturn = &helpOrigin{m.page, m.choice, m.active}
-		m.page, m.choice, m.active = help, 0, nil
 		return changed
 	}
 	return m.menu(a, now)
@@ -86,6 +91,10 @@ func (m *model) handle(a action, now time.Time) outcome {
 // play the session owns B (e.g. Undo), and at the library there's no parent.
 func (m *model) back(now time.Time) outcome {
 	switch m.page {
+	case libraryHelp:
+		m.page = library
+	case controls:
+		m.page = help // keep Controls highlighted
 	case help:
 		from := m.helpReturn
 		m.page, m.choice, m.active = from.page, from.choice, from.active
@@ -112,9 +121,11 @@ func (m *model) returnToMenu(next page) {
 	}
 }
 
-// Pause always starts with Resume and ends with the exit. Only an
-// unfinished board (or example) has a Restart action between them.
+// How to play ends with Controls; Pause starts with Resume and ends with exit.
 func (m *model) menuSize() int {
+	if m.page == help && m.current().example == nil {
+		return 1
+	}
 	if m.page == paused && m.active.canRestart() {
 		return 3
 	}
@@ -160,6 +171,12 @@ func (m *model) confirmChoice(now time.Time) outcome {
 	switch {
 	case m.page == options:
 		m.begin(m.choice == 1, now)
+	case m.page == help:
+		if m.choice == m.menuSize()-1 {
+			m.page = controls
+		} else {
+			m.active, m.page = m.current().example(), playing
+		}
 	case m.choice == m.menuSize()-1:
 		m.returnToMenu(library)
 	case m.page == paused:

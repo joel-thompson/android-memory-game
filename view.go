@@ -60,8 +60,12 @@ func (v *view) screen() screen {
 	switch m.page {
 	case playing:
 		return m.active.playScreen(v)
+	case libraryHelp:
+		return libraryGuide(len(m.catalog) > 1)
 	case help:
 		return v.help(c)
+	case controls:
+		return controlGuide(c)
 	case paused:
 		p := m.active.pauseInfo(m.difficulty)
 		center := container.NewCenter
@@ -153,24 +157,46 @@ func (v *view) selector(text string, left, right bool) *fyne.Container {
 	return row(5, arrow("Left", left), layout.NewSpacer(), container.NewCenter(label(text, 18, lilac, true)), layout.NewSpacer(), arrow("Right", right))
 }
 
+func guide(title, status string, body fyne.CanvasObject) screen {
+	return screen{title, status, surface(container.NewCenter(body)), []hint{{key: "B", text: "Back"}}}
+}
+
+func libraryGuide(multiple bool) screen {
+	center := container.NewCenter
+	open := column(6, center(heading("Open a challenge")))
+	if multiple {
+		open.Add(center(note("Use Up and Down to browse the library.")))
+	}
+	open.Add(center(note("In the library, press A to see levels and modes.")))
+	rules := column(6, center(heading("Find the rules")),
+		center(note("Open a challenge, then press Select for its rules.")))
+	return guide("Library help", "Memory Game", column(28, open, rules))
+}
+
 func (v *view) help(c challenge) screen {
 	lines := column(9)
 	for i, rule := range c.rules {
 		lines.Add(row(10, badge(fmt.Sprint(i+1)), container.NewCenter(note(rule))))
 	}
-	keys := column(9)
-	for _, controls := range c.controls {
-		group := row(18)
-		for _, h := range controls {
-			group.Add(h.pair())
-		}
-		keys.Add(container.NewCenter(group))
-	}
-	body := column(18, container.NewCenter(lines), keys)
-	var hints []hint
+	var labels []string
 	if c.example != nil {
-		hints = append(hints, hint{key: "A", text: "Try example"})
+		labels = append(labels, "Try example")
 	}
-	hints = append(hints, hint{key: "B", text: "Back"})
-	return screen{"How to play", c.title, surface(container.NewCenter(body)), hints}
+	buttons := v.choices(v.model.choice, append(labels, "Controls")...)
+	return guide("How to play", c.title, column(15, lines, container.NewCenter(buttons)))
+}
+
+// Only Back is live here. Each diagram describes controls in its own context.
+func controlGuide(c challenge) screen {
+	names := container.NewGridWithRows(len(c.controls))
+	keys := container.NewGridWithRows(len(c.controls))
+	for _, group := range c.controls {
+		names.Add(label(group.context, 16, lilac, true))
+		line := row(18)
+		for _, h := range group.keys {
+			line.Add(h.pair())
+		}
+		keys.Add(inset(0, 4, line))
+	}
+	return guide("Controls", c.title, row(24, names, keys))
 }

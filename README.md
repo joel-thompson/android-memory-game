@@ -8,7 +8,7 @@ Press **A** to open the challenge and choose a level. Memorize the starting cell
 
 - **Practice** starts a fresh, unscored board at your level. Press A for each hidden move.
 - **Play** gives you ten boards at a fixed level. Study the layout during the 3 → 2 → 1 countdown. Moves then start automatically, one every 1.5 seconds.
-- **Select → Try example** lets you watch four moves on a visible 3 × 3 board. Step with A. Finish or press B to return to Help, then B to go back without losing your selection or results.
+From setup or results, press **Select** for **How to play**. Press A on **Try example** to watch four moves on a visible 3 × 3 board, or choose **Controls** to see the buttons for each part of the game. Step through the example with A. Finish or press B to return to the rules, then B again to go back without losing your selection or results.
 
 | Level | Grid | Shapes | Moves |
 | --- | --- | --- | --- |
@@ -25,13 +25,13 @@ Answer at your own pace. Each placement disappears before the next prompt. Choos
 | RG477V | Desktop | Action |
 | --- | --- | --- |
 | D-pad | Arrows | One step per press. Up/Down chooses a mode or menu action. Left/Right sets the level or compares picks. Dim arrows mark the level limits. During recall, move the highlighted shape. |
-| A | A | Open, confirm, try the example in Help, step through the example, Practice or replay, place a shape, or submit on Done. |
-| B | B | Back out of the example, Help, setup, results or replay. In Pause, resume exactly where you stopped, regardless of the highlighted action. During recall, undo a placement before Done. |
+| A | A | Confirm the highlighted option. During the example, Practice or replay, step through moves. During recall, place a shape or submit on Done. |
+| B | B | Go back one screen, including from Controls or the example to How to play. In Pause, resume exactly where you stopped, regardless of the highlighted action. During recall, undo a placement before Done. |
 | Start | F1 | Pause. Choose Resume (default), restart an unfinished board or example, or leave for the library (Help in the example). |
-| Select | F2 | Open How to play, including Try example, from the library, setup or results. |
+| Select | F2 | From the library, open Library help. From setup or results, open How to play for that challenge. |
 | System Back | — | Pause active play and hand navigation to Android. Not controller B. |
 
-No touch or audio required. Tap a button, a recall cell or a footer shortcut to act. The diagrams inside Help only explain the controls. During scored moves, watch without entering answers. The pad recognizes Start and Select on release; pressing both together emits a separate, unbound chord. Desktop shortcuts act independently on key down. X, Y and L2 are decoded but unbound. L1, R1 and R2 are not mapped.
+No touch or audio required. Tap a button, a recall cell or a footer shortcut to act. The diagrams on Controls are for reference, not shortcuts. During scored moves, watch without entering answers. The pad recognizes Start and Select on release; pressing both together emits a separate, unbound chord. Desktop shortcuts act independently on key down. X, Y and L2 are decoded but unbound. L1, R1 and R2 are not mapped.
 
 Pause or focus loss hides the board and freezes the timer. **Resume** or **B** preserves the layout, remaining time, move, cursor, guesses and review or replay position. **Restart board** deals a new layout for the same board without losing completed boards. **Restart example** rewinds the demonstration. Neither restart is available after Done.
 
@@ -78,7 +78,7 @@ r=$(scripts/ui replay "$s/actions.play")
 scripts/ui inspect "$s" "$r"
 ```
 
-Omit `--pad` for desktop keys. For free play run `scripts/ui play "$s"` and enter e.g. `Select A shot:example`. For optional WAV capture install `pulseaudio-utils` and use `--record --audio` with a local PulseAudio or PipeWire-Pulse server. See the [playtest index](playtests/README.md) and [visual guide](agents/visual-testing.md) for expected checkpoints, gestures, cleanup and evidence.
+Omit `--pad` for desktop keys. For free play run `scripts/ui play "$s"` and enter e.g. `A Select A shot:example`. For optional WAV capture install `pulseaudio-utils` and use `--record --audio` with a local PulseAudio or PipeWire-Pulse server. See the [playtest index](playtests/README.md) and [visual guide](agents/visual-testing.md) for expected checkpoints, gestures, cleanup and evidence.
 
 ## Android releases
 
@@ -88,8 +88,8 @@ Use the [local build and install skill](.agents/skills/build-rg477v/SKILL.md) to
 
 On a connected RG477V with a controller-enabled build, record version, OS, display, input source and observed results:
 
-1. Without touch, try the Help example from setup and results. Finish or leave early, then check B restores the mode, level and score. Level 5 Practice must start directly on a 4 × 4 board. Check X does nothing, then A hides the pieces. Finish a Practice board and a scored block, compare picks and replay moves. Check shape silhouettes, direction arrows, footer and insets. Confirm a held direction never moves the next cursor and Start+Select does nothing. Try a fresh action afterward.
-2. Try the footer actions **Open**, **Try example**, **Place** and **Done** as well as the main buttons. Expect one action each. Tap just inside a middle-row tile during recall and again during a hidden cue; only the first should place a shape. Pull down the notification shade during a timed board. Check that the board is hidden and a late Start release does nothing. Choose **Restart board**: a new layout appears at the same board number.
+1. Without touch, press Select in the library. Check that only library guidance appears. From setup and results, open How to play. Check that Controls is a separate reference, B restores its highlight and Try example still opens with one A from the rules by default. Finish or leave early, then check B restores the mode, level and score. Level 5 Practice must start directly on a 4 × 4 board. Check X does nothing, then A hides the pieces. Finish a Practice board and a scored block, compare picks and replay moves. Check shape silhouettes, direction arrows, footer and insets. Confirm a held direction never moves the next cursor and Start+Select does nothing. Try a fresh action afterward.
+2. Tap the **Try example** and **Controls** buttons and the **Open**, **Place** and **Done** footer shortcuts. Expect one action each. Tap just inside a middle-row tile during recall and again during a hidden cue; only the first should place a shape. Pull down the notification shade during a timed board. Check that the board is hidden and a late Start release does nothing. Choose **Restart board**: a new layout appears at the same board number.
 3. Watch the single digits **3 → 2 → 1**: only the digit should change. Pause at 2, highlight **End run**, wait a few seconds and press B. The same board should continue from 2. Repeat during placement, review and replay: B should restore the cursor, selected comparison or current move without rescoring. Compare B in Help with system Back. Reopen after Back and after Home, both normally and as soon as the launcher appears. Verify a fresh D-pad press repaints, including when activities overlap. State should survive within the same live process. Stop on input timeout and check Android logs.
 4. With sound enabled and a safe volume, check one tone per placement and silence on resume. Inspect per-PID tracks in `dumpsys media.audio_flinger`: one stream in front, unchanged for focus-only loss, none after Home or Back, just one on return. Check rapid pause/resume without surface loss separately. A software trace cannot verify physical reports, audibility or latency.
 

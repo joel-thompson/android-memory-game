@@ -5,7 +5,8 @@ motion:cancel background Up B A foreground shot:retained
 B shot:resumed
 background foreground shot:pausedAgain
 Down Down A shot:catalog
-Select A A shot:step
+A Select A A shot:step
 pad:blur background foreground pad:focus shot:examplePause
 Down Down B shot:resumedStep
-B B shot:returned
+B B shot:setup
+B shot:returned

@@ -51,14 +51,48 @@ func (v *view) onlyTarget(t *testing.T, a action) *target {
 	return v.targets[a][0]
 }
 
-func TestLevelLimitsAndHelp(t *testing.T) {
+func TestHelpByPage(t *testing.T) {
 	v := testView(t)
-	v.act(action{key: "Select"})
-	checkScreen(t, v, "How to play", "Choose", "Level / compare", "D-pad", "Move", "Confirm / place", "Back / resume / undo", "Pause", "Try example")
-	if len(v.targets) != 2 || len(v.targets[action{key: "A"}]) != 1 || len(v.targets[action{key: "B"}]) != 1 {
-		t.Fatal("only Try example and Back should be live in Help")
+	key := func(k string) { v.act(action{key: k}) }
+	key("Select")
+	seen := checkScreen(t, v, "Library help", "Memory Game", "Open a challenge", "Find the rules", "Back")
+	if len(v.targets) != 1 || seen["Try example"] || seen["Controls"] || seen[v.model.current().title] || seen["Use Up and Down to browse the library."] {
+		t.Fatal("library help shows game actions or unavailable navigation")
 	}
-	v.act(action{key: "B"})
+	test.Tap(v.onlyTarget(t, action{key: "B"}))
+	key("A")
+	key("Down")
+	key("Right")
+	key("Select")
+	seen = checkScreen(t, v, "How to play", "Try example", "Controls", "Back")
+	if seen["A"] || seen["Place"] || seen["Confirm"] || len(v.targets) != 3 {
+		t.Fatal("gameplay bindings mixed with Help actions")
+	}
+	try := v.onlyTarget(t, action{"Choice", 0})
+	test.Tap(v.onlyTarget(t, action{"Choice", 1}))
+	test.Tap(try) // stale target
+	seen = checkScreen(t, v, "Controls", "Menus", "Confirm", "Setup", "Level", "Moves", "Recall", "Place", "Undo", "Review", "Compare picks", "Resume")
+	if len(v.targets) != 1 || seen["Try example"] {
+		t.Fatal("control diagrams should not be live")
+	}
+	key("A")
+	key("Down")
+	key("Select")
+	if v.model.page != controls {
+		t.Fatal("reference accepted input")
+	}
+	test.Tap(v.onlyTarget(t, action{key: "B"}))
+	if v.model.page != help || v.model.choice != 1 {
+		t.Fatal("Controls lost focus")
+	}
+	key("B")
+	if v.model.page != options || v.model.choice != 1 || v.model.difficulty != 1 {
+		t.Fatal("Help lost setup focus or level")
+	}
+}
+
+func TestLevelLimits(t *testing.T) {
+	v := testView(t)
 	v.act(action{key: "A"})
 	left, right := action{key: "Left"}, action{key: "Right"}
 	v.act(left)
@@ -112,6 +146,10 @@ func TestControlPositions(t *testing.T) {
 	if v.cover.Size() != cover || fyne.CurrentApp().Driver().AbsolutePositionForObject(v.cover) != origin {
 		t.Fatal("cover moved between library and setup")
 	}
+	v.act(action{key: "Select"})
+	stable("Down", "Try example", "Controls", "Back")
+	stable("Up", "Try example", "Controls", "Back")
+	v.act(action{key: "B"})
 	stable("Down", "Play", "Practice", "Timed · 10 boards", "Self-paced · Unscored")
 	v.act(action{key: "A"})
 	f := v.model.active.(*figures)
@@ -183,21 +221,24 @@ func TestCountdownAlignment(t *testing.T) {
 func TestHelpWithoutExample(t *testing.T) {
 	v := testView(t)
 	v.model.catalog[0].example = nil
+	v.act(action{key: "A"})
 	v.act(action{key: "Select"})
-	if checkScreen(t, v, "How to play", "Back")["Try example"] || v.targets[action{key: "A"}] != nil {
+	v.act(action{key: "Down"})
+	if checkScreen(t, v, "How to play", "Controls", "Back")["Try example"] || v.targets[action{"Choice", 1}] != nil {
 		t.Fatal("Help offers a missing example")
 	}
 	v.act(action{key: "A"})
-	checkScreen(t, v, "How to play")
+	checkScreen(t, v, "Controls", "Confirm")
 	v.act(action{key: "B"})
-	checkScreen(t, v, "Challenge library")
+	checkScreen(t, v, "How to play", "Controls")
 }
 
 func TestExamplePause(t *testing.T) {
 	v := testView(t)
 	key := func(k string) { v.act(action{key: k}) }
+	key("A")
 	key("Select")
-	try := v.onlyTarget(t, action{key: "A"})
+	try := v.onlyTarget(t, action{"Choice", 0})
 	test.Tap(try)
 	test.Tap(try) // stale Try example must not also take the first step
 	checkScreen(t, v, "Example", "Watch the moves", "Next move", "Help")

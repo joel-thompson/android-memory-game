@@ -21,6 +21,9 @@ Down shot:leave
 Select A shot:example
 A A A A shot:landed
 A shot:finished
+Down A shot:reference
+A Select shot:ignored
+B shot:controlsBack
 B shot:leaveRestored
 Up A shot:again
 Start Down Down A shot:catalog
