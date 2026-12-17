@@ -9,9 +9,13 @@ A wait:9700 A A A A
 wait:9700 A A A A
 wait:9700 A A A A
 wait:9700 A A A A
-wait:9700 A A A shot:last
+Start Select shot:restartLast
+Down A wait:9700 A A A shot:last
+Start shot:reviewPause
+B shot:checked
 A Start shot:results
 Select B shot:restored
 Down shot:leave
+Select B shot:leaveRestored
 Up A shot:again
-Start Down A shot:catalog
+Start Down Down A shot:catalog

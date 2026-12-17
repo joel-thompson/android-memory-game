@@ -1,13 +1,19 @@
 A Down A shot:example
 A shot:down
-A A A shot:landed
+Start Select shot:examplePause
+Down Down B shot:resumedExample
+Start Down A shot:restart
+A A A A shot:landed
 A shot:study
 A Right B shot:hidden
 A A A A shot:recall
 B shot:noUndo
 Right A shot:reset
+Left shot:cursor
+Start Down B shot:resumedCursor
 B shot:cleared
 Right A A shot:done
+Start A shot:stillDone
 B shot:undo
 Down A A shot:solution
 Right shot:guesses
@@ -16,4 +22,7 @@ A shot:replay
 A shot:step
 B shot:review
 A shot:fresh
-Start Down A shot:catalog
+Start Select shot:practicePause
+A shot:resumed
+Start Down A shot:replacement
+Start Down Down A shot:catalog

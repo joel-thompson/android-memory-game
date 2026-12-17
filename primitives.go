@@ -120,48 +120,66 @@ func spaceFor(obj fyne.CanvasObject) *canvas.Rectangle {
 	return space
 }
 
-func (v *view) button(text string, focused bool, a action) *target {
-	bg, fg := buttonFill, ink
-	var marker fyne.CanvasObject = label("›", 21, night, true)
-	if focused {
-		bg, fg = mint, night
-	} else {
-		marker = spaceFor(marker)
-	}
-	fill := box(bg, 13)
+func (v *view) button(text, detail string, focused bool, a action) *target {
+	// Draw the focus ring inside the button so focus never moves the label.
+	fill, fg := box(buttonFill, 21), ink
 	fill.SetMinSize(fyne.NewSize(185, 43))
-	line := row(8, container.NewCenter(marker), container.NewCenter(label(text, 17, fg, true)), layout.NewSpacer())
-	return v.target(a, container.NewStack(fill, inset(14, 5, line)))
+	button := container.NewStack(fill)
+	if focused {
+		fill.FillColor, fg = mint, night
+		button.Add(inset(2, 2, box(night, 19)))
+		button.Add(inset(4, 4, box(mint, 17)))
+	}
+	line := container.NewCenter(label(text, 17, fg, true))
+	if detail != "" {
+		line = row(8, line, layout.NewSpacer(), container.NewCenter(label(detail, 13, fg, false)))
+	}
+	button.Add(inset(21, 5, line))
+	return v.target(a, button)
 }
 
-func (v *view) choices(focus int, first, second string) *fyne.Container {
-	return column(8, v.button(first, focus == 0, action{"Choice", 0}), v.button(second, focus == 1, action{"Choice", 1}))
+func (v *view) choices(focus int, labels ...string) *fyne.Container {
+	buttons := column(8)
+	for i, text := range labels {
+		buttons.Add(v.button(text, "", focus == i, action{"Choice", i}))
+	}
+	return buttons
 }
 
 type hint struct {
 	key, text string
+	alternate string // hold enough width for either caption
 	reserved  bool
+}
+
+// Help uses the same symbols as the footer, without binding those actions.
+func (h hint) pair() fyne.CanvasObject {
+	bg, fg := edge, ink
+	switch h.key {
+	case "A":
+		bg, fg = mint, night
+	case "B":
+		bg, fg = peach, night
+	}
+	var glyph fyne.CanvasObject = label(h.key, 14, fg, true)
+	switch h.key {
+	case "Up / Down":
+		glyph = row(1, icon(arrows["Up"], 17), icon(arrows["Down"], 17))
+	case "Left / Right":
+		glyph = row(1, icon(arrows["Left"], 17), icon(arrows["Right"], 17))
+	}
+	key := container.NewStack(box(bg, 9), inset(9, 4, glyph))
+	var caption fyne.CanvasObject = label(h.text, 15, soft, true)
+	if h.alternate != "" {
+		caption = container.NewStack(spaceFor(label(h.alternate, 15, soft, true)), caption)
+	}
+	return row(7, key, container.NewCenter(caption))
 }
 
 func (v *view) legend(hints []hint) *fyne.Container {
 	keys := row(18)
 	for _, h := range hints {
-		bg, fg := edge, ink
-		switch h.key {
-		case "A":
-			bg, fg = mint, night
-		case "B":
-			bg, fg = peach, night
-		}
-		var glyph fyne.CanvasObject = label(h.key, 14, fg, true)
-		switch h.key {
-		case "Up / Down":
-			glyph = row(1, icon(arrows["Up"], 17), icon(arrows["Down"], 17))
-		case "Left / Right":
-			glyph = row(1, icon(arrows["Left"], 17), icon(arrows["Right"], 17))
-		}
-		key := container.NewStack(box(bg, 9), inset(9, 4, glyph))
-		var pair fyne.CanvasObject = row(7, key, container.NewCenter(label(h.text, 15, soft, true)))
+		pair := h.pair()
 		if h.reserved {
 			keys.Add(spaceFor(pair))
 			continue

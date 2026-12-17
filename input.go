@@ -26,7 +26,7 @@ func (v *view) release(key string) { delete(v.held, key) }
 
 func (v *view) cancelInput() {
 	clear(v.held)
-	v.model.pause()
+	v.model.pause(time.Now())
 	v.schedule()
 	v.refresh()
 }

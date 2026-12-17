@@ -20,6 +20,7 @@ type model struct {
 	page, helpReturn             page
 	selected, choice, difficulty int
 	active                       session
+	pausedAt                     time.Time
 }
 
 func (m *model) current() challenge { return m.catalog[m.selected] }
@@ -29,9 +30,9 @@ func (m *model) begin(practice bool, now time.Time) {
 	m.page, m.choice = playing, 0
 }
 
-func (m *model) pause() {
+func (m *model) pause(now time.Time) {
 	if m.page == playing {
-		m.page, m.choice = paused, 0
+		m.page, m.choice, m.pausedAt = paused, 0, now
 	}
 }
 
@@ -45,7 +46,7 @@ func (m *model) deadline() time.Time {
 func (m *model) handle(a action, now time.Time) outcome {
 	if m.page == playing {
 		if a.key == "Start" {
-			m.pause()
+			m.pause(now)
 			return changed
 		}
 		result := m.active.handle(a, now)
@@ -54,18 +55,47 @@ func (m *model) handle(a action, now time.Time) outcome {
 		}
 		return result
 	}
+	if a.key == "B" || (m.page == help && a.key == "A") {
+		return m.back(now)
+	}
 	if m.page == help {
-		if a.key != "B" && a.key != "A" {
-			return ignored
-		}
-		m.page = m.helpReturn
-		return changed
+		return ignored
 	}
 	if a.key == "Select" && m.page != paused {
 		m.helpReturn, m.page = m.page, help
 		return changed
 	}
 	return m.menu(a, now)
+}
+
+// Back dismisses a menu independently of its highlighted choice. During
+// play the session owns B (e.g. Undo), and at the library there's no parent.
+func (m *model) back(now time.Time) outcome {
+	switch m.page {
+	case help:
+		m.page = m.helpReturn
+	case paused:
+		m.active.resume(now.Sub(m.pausedAt))
+		m.page, m.choice = playing, 0
+	case options, results:
+		m.toLibrary()
+	default:
+		return ignored
+	}
+	return changed
+}
+
+func (m *model) toLibrary() {
+	m.page, m.active = library, nil
+}
+
+// Pause always starts with Resume and ends with the exit. Only an
+// unfinished board (or example) has a Restart action between them.
+func (m *model) menuSize() int {
+	if m.page == paused && m.active.canRestart() {
+		return 3
+	}
+	return 2
 }
 
 func (m *model) menu(a action, now time.Time) outcome {
@@ -90,19 +120,13 @@ func (m *model) menu(a action, now time.Time) outcome {
 	}
 	switch a.key {
 	case "Up", "Down":
-		return choose(&m.choice, a.key, 2)
+		return choose(&m.choice, a.key, m.menuSize())
 	case "Choice":
-		if a.index < 0 || a.index > 1 {
+		if a.index < 0 || a.index >= m.menuSize() {
 			return ignored
 		}
 		m.choice = a.index
 	case "A":
-	case "B":
-		if m.page == paused {
-			return ignored
-		}
-		m.page, m.active = library, nil
-		return changed
 	default:
 		return ignored
 	}
@@ -113,11 +137,14 @@ func (m *model) confirmChoice(now time.Time) outcome {
 	switch {
 	case m.page == options:
 		m.begin(m.choice == 1, now)
-	case m.choice == 1:
-		m.page, m.active = library, nil
+	case m.choice == m.menuSize()-1:
+		m.toLibrary()
 	case m.page == paused:
-		m.active.resume(now)
-		m.page = playing
+		if m.choice == 0 {
+			return m.back(now)
+		}
+		m.active.restart(now)
+		m.page, m.choice = playing, 0
 	case m.page == results:
 		m.begin(false, now)
 	}

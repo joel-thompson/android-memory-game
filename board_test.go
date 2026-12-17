@@ -38,6 +38,7 @@ func TestCatalog(t *testing.T) {
 	}
 	m.key("Start")
 	m.key("Down")
+	m.key("Down")
 	m.key("A")
 	if m.page != library || m.current().id != "second" || m.active != nil {
 		t.Fatal(m)
@@ -53,23 +54,75 @@ func TestCatalog(t *testing.T) {
 	}
 }
 
+func TestPauseClock(t *testing.T) {
+	m := model{catalog: catalog()}
+	m.begin(false, startTime)
+	f := m.active.(*figures)
+	// Interrupt each countdown second, cue and gap with 125 ms left.
+	const remaining = 125 * time.Millisecond
+	for i := range 3 + 2*f.moves {
+		at := m.deadline().Add(-remaining)
+		want := *f
+		m.handle(action{key: "Start"}, at)
+		if m.page != paused || !m.deadline().IsZero() || m.key("Select") != ignored {
+			t.Fatal("pause didn't stop the timer", m)
+		}
+		key := "A"
+		if i%2 == 0 {
+			m.key("Down")
+			m.key("Down")
+			if m.choice != 2 || m.key("Down") != ignored {
+				t.Fatal("expected exit at end of menu")
+			}
+			key = "B"
+		}
+		m.pause(at.Add(time.Second)) // focus loss while paused must not reset the clock
+		now := at.Add(time.Minute)
+		m.handle(action{key: key}, now)
+		want.due = want.due.Add(time.Minute)
+		if m.page != playing || m.active != f || *f != want {
+			t.Fatalf("%s changed the board at step %d: %+v", key, i, f)
+		}
+		due := now.Add(remaining)
+		if m.deadline() != due || f.advance(due.Add(-1)) || !f.advance(due) {
+			t.Fatal("resume lost the partial interval", f)
+		}
+	}
+	if f.phase != recall || !m.deadline().IsZero() {
+		t.Fatal("didn't reach recall", f)
+	}
+}
+
+func TestExplicitRestart(t *testing.T) {
+	m := model{catalog: catalog()}
+	m.begin(false, startTime)
+	f := m.active.(*figures)
+	f.phase, f.due, f.secondsLeft = confirm, time.Time{}, 0
+	f.boards, f.correct, f.perfect = 3, 4, 1
+	f.entered, f.guesses = 2, positions{1, 7}
+	before := *f
+	m.key("Start")
+	m.key("Down")
+	m.key("B")
+	if m.page != playing || *f != before {
+		t.Fatal("Back restarted or undid an answer", f)
+	}
+	m.key("Start")
+	m.key("Down")
+	now := startTime.Add(time.Hour)
+	m.handle(action{key: "A"}, now)
+	if m.page != playing || f.phase != memorize || f.start == before.start || f.entered != 0 || f.guesses != (positions{}) {
+		t.Fatal("Restart didn't replace just this board", f)
+	}
+	if f.boards != 3 || f.correct != 4 || f.perfect != 1 || f.due != now.Add(studyTime) || f.secondsLeft != 3 {
+		t.Fatal("Restart changed the score or lost study time", f)
+	}
+}
+
 func TestPauseAndResults(t *testing.T) {
 	m := model{catalog: catalog()}
-	m.key("A")
-	m.key("A")
+	m.begin(false, startTime)
 	f := m.active.(*figures)
-	if m.deadline() != startTime.Add(studyTime) {
-		t.Fatal(f)
-	}
-	before := f.start
-	m.key("Start")
-	if m.page != paused || !m.deadline().IsZero() || m.key("B") != ignored {
-		t.Fatal(m)
-	}
-	m.handle(action{key: "A"}, startTime.Add(time.Minute))
-	if before == f.start || m.deadline() != startTime.Add(time.Minute+studyTime) {
-		t.Fatal("didn't restart")
-	}
 	for i := 1; i <= boardsPerBlock; i++ {
 		for !m.deadline().IsZero() {
 			f.advance(m.deadline())
@@ -92,5 +145,20 @@ func TestPauseAndResults(t *testing.T) {
 	m.key("A")
 	if m.page != playing || m.active == f || m.active.(*figures).boards != 0 {
 		t.Fatal("play again")
+	}
+}
+
+func TestBackFromResults(t *testing.T) {
+	f := &figures{boards: boardsPerBlock, correct: 12}
+	m := model{catalog: catalog(), page: results, active: f}
+	m.key("Down")
+	m.key("Select")
+	m.key("B")
+	if m.page != results || m.choice != 1 || m.active != f || f.correct != 12 {
+		t.Fatal("Back lost results or focus")
+	}
+	m.key("B")
+	if m.page != library || m.active != nil || m.key("B") != ignored {
+		t.Fatal("Back from results", m)
 	}
 }

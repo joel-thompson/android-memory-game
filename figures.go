@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"math/rand/v2"
 	"time"
 )
@@ -141,8 +142,9 @@ type figures struct {
 
 	round
 	phase           phase
-	turn            int // number of moves presented
-	due             time.Time
+	turn            int       // number of moves presented
+	due             time.Time // phase boundary, not the next countdown tick
+	secondsLeft     int       // displayed during timed study only
 	cursor, entered int
 	guesses         positions
 	showGuesses     bool
@@ -166,28 +168,48 @@ func (f *figures) fresh(now time.Time) {
 		perfect: f.perfect, round: r, phase: memorize}
 	if !f.practice {
 		f.due = now.Add(studyTime)
+		f.secondsLeft = int(studyTime / time.Second)
 	}
 }
 
-func (f *figures) resume(now time.Time) {
-	switch f.phase {
-	case walkthrough:
+// Move the phase boundary by exactly the time spent in Pause. This also
+// preserves the fraction of a second until the next countdown change.
+func (f *figures) resume(pausedFor time.Duration) {
+	if !f.due.IsZero() {
+		f.due = f.due.Add(pausedFor)
+	}
+}
+
+func (f *figures) canRestart() bool {
+	return f.phase != reveal && f.phase != replay
+}
+
+func (f *figures) restart(now time.Time) {
+	if f.phase == walkthrough {
 		f.turn = 0
-	case reveal, replay:
-		f.phase, f.choice, f.showGuesses = reveal, 0, false
-	default:
+	} else if f.canRestart() {
 		f.fresh(now)
 	}
 }
 
-func (f *figures) deadline() time.Time { return f.due }
+// Count back from the original study deadline so late ticks don't extend it.
+func (f *figures) deadline() time.Time {
+	if f.secondsLeft > 1 {
+		return f.due.Add(-time.Duration(f.secondsLeft-1) * time.Second)
+	}
+	return f.due
+}
 
-// Use the actual transition time so a late timer never skips a cue or
-// shortens the next one. Practice advances through the same moves manually.
 func (f *figures) advance(now time.Time) bool {
-	if f.due.IsZero() || now.Before(f.due) {
+	if f.due.IsZero() || now.Before(f.deadline()) {
 		return false
 	}
+	if now.Before(f.due) {
+		f.secondsLeft = int(math.Ceil(f.due.Sub(now).Seconds()))
+		return true
+	}
+	// A late tick may skip a number, but every cue gets its full duration.
+	f.secondsLeft = 0
 	if f.phase == cue {
 		f.phase, f.due = gap, now.Add(gapTime)
 	} else {
@@ -213,15 +235,16 @@ func (f *figures) neutral() int {
 	return mid*f.side + mid
 }
 
-func (f *figures) hits() int {
+// Submission and review use the same comparison, even for repeated guesses.
+func (f *figures) score() (hits int, matched [3]bool) {
 	final := f.after(f.moves)
-	hits := 0
 	for i, guess := range f.guesses[:f.pieces] {
 		if guess == final[i] {
+			matched[i] = true
 			hits++
 		}
 	}
-	return hits
+	return hits, matched
 }
 
 func (f *figures) submit() {
@@ -229,7 +252,7 @@ func (f *figures) submit() {
 	if f.practice {
 		return
 	}
-	hits := f.hits()
+	hits, _ := f.score()
 	f.boards++
 	f.correct += hits
 	if hits == f.pieces {

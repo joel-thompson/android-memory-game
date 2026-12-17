@@ -30,6 +30,10 @@ type screen struct {
 	hints         []hint
 }
 
+type pauseInfo struct {
+	status, note, restart, leave, warning string
+}
+
 func newView() *view {
 	v := &view{
 		model: model{catalog: catalog()}, held: make(map[string]bool),
@@ -59,55 +63,65 @@ func (v *view) screen() screen {
 	case help:
 		return v.help(c)
 	case paused:
-		return screen{c.title, "Paused", surface(container.NewCenter(column(12,
-			container.NewCenter(icon(pauseIcon, 40)), container.NewCenter(heading("Game paused")),
-			container.NewCenter(note(c.pauseNote)),
-			v.choices(m.choice, "Resume", "Challenge library"),
-		))), []hint{{key: "D-pad", text: "Choose"}, {key: "A", text: "Confirm"}}}
+		p := m.active.pauseInfo(m.difficulty)
+		center := container.NewCenter
+		body := column(9, center(row(8, icon(pauseIcon, 28), heading("Game paused"))))
+		if p.note != "" {
+			body.Add(center(note(p.note)))
+		}
+		labels := []string{"Resume"}
+		if p.restart != "" {
+			labels = append(labels, p.restart)
+		}
+		body.Add(v.choices(m.choice, append(labels, p.leave)...))
+		if p.warning != "" {
+			body.Add(center(label(p.warning, 16, peach, true)))
+		}
+		return screen{c.title, p.status, surface(center(body)), []hint{{key: "B", text: "Resume"}}}
 	case results:
 		body := container.NewGridWithColumns(2, container.NewCenter(m.active.resultCard()),
-			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "Challenge library"))))
-		return screen{c.title, fmt.Sprintf("Level %d", m.difficulty+1), surface(body), []hint{
-			{key: "D-pad", text: "Choose"}, {key: "A", text: "Confirm"},
-			{key: "B", text: "Library"}, {key: "Select", text: "Help"},
-		}}
+			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "Return to library"))))
+		return screen{c.title, fmt.Sprintf("Level %d", m.difficulty+1), surface(body), menuHints()}
 	}
 	return v.preview(c)
+}
+
+func menuHints() []hint {
+	return []hint{{key: "B", text: "Library"}, {key: "Select", text: "Help"}}
 }
 
 func (v *view) preview(c challenge) screen {
 	m := &v.model
 	s := screen{title: "Memory Game", status: "Challenge library"}
-	details := column(12)
+	details := column(8, column(3, label(c.category, 14, lilac, true), label(c.title, 31, ink, true)), layout.NewSpacer())
 	if m.page == library {
-		details.Add(label(c.category, 14, lilac, true))
-		details.Add(label(c.title, 31, ink, true))
 		lines := column(2)
 		for _, line := range strings.Split(c.goal, "\n") {
 			lines.Add(note(line))
 		}
 		details.Add(lines)
+		details.Add(layout.NewSpacer())
 		details.Add(row(8, icon(clockIcon, 18), label(c.length, 15, soft, true)))
-		details.Add(inset(0, 5, v.button("Open challenge", true, action{key: "A"})))
+		details.Add(layout.NewSpacer())
+		details.Add(v.button("Open challenge", "", true, action{key: "A"}))
 		if len(m.catalog) > 1 {
 			s.status = fmt.Sprintf("Challenge %d / %d", m.selected+1, len(m.catalog))
-			s.hints = append(s.hints, hint{key: "D-pad", text: "Browse"})
 		}
-		s.hints = append(s.hints, hint{key: "A", text: "Open"}, hint{key: "Select", text: "How to play"})
+		s.hints = []hint{{key: "A", text: "Open"}, {key: "Select", text: "Help"}}
 	} else {
 		s.status = "Choose a mode"
-		details.Add(heading(c.title))
-		level := row(12, v.arrow("Left"), layout.NewSpacer(), container.NewCenter(label(fmt.Sprintf("Level %d", m.difficulty+1), 20, lilac, true)), layout.NewSpacer(), v.arrow("Right"))
-		details.Add(column(4, level, container.NewCenter(note(c.levels[m.difficulty]))))
-		details.Add(v.choices(m.choice, "Play", "Practice"))
-		s.hints = []hint{
-			{key: "Up / Down", text: "Mode"}, {key: "Left / Right", text: "Level"},
-			{key: "A", text: "Start"}, {key: "B", text: "Back"}, {key: "Select", text: "Help"},
-		}
+		count := len(c.levels)
+		level := fmt.Sprintf("Level %d of %d", m.difficulty+1, count)
+		details.Add(column(4, v.selector(level, m.difficulty > 0, m.difficulty+1 < count), container.NewCenter(note(c.levels[m.difficulty]))))
+		details.Add(layout.NewSpacer())
+		details.Add(v.button("Play", c.playDetail, m.choice == 0, action{"Choice", 0}))
+		details.Add(v.button("Practice", c.practiceDetail, m.choice == 1, action{"Choice", 1}))
+		s.hints = menuHints()
 	}
-	detailWidth := box(panel, 0)
-	detailWidth.SetMinSize(fyne.NewSize(250, 1))
-	copyArea := container.NewStack(detailWidth, details)
+	// Give both pages the same title origin and the same space for the cover.
+	detailArea := box(panel, 0)
+	detailArea.SetMinSize(fyne.NewSize(264, 236))
+	copyArea := container.NewStack(detailArea, details)
 	s.body = surface(inset(15, 10, container.NewBorder(nil, nil, nil, inset(11, 0, container.NewCenter(copyArea)), v.coverArt(c))))
 	return s
 }
@@ -126,15 +140,32 @@ func (v *view) coverArt(c challenge) *canvas.Image {
 	return v.cover
 }
 
-func (v *view) arrow(key string) *target {
-	return v.target(action{key: key}, container.NewStack(box(buttonFill, 11), inset(10, 7, icon(arrows[key], 18))))
+func (v *view) selector(text string, left, right bool) *fyne.Container {
+	arrow := func(key string, enabled bool) fyne.CanvasObject {
+		glyph := icon(arrows[key], 18)
+		button := inset(10, 7, glyph)
+		if !enabled {
+			glyph.Translucency = 0.6
+			return container.NewStack(box(tileFill, 11), button)
+		}
+		return v.target(action{key: key}, container.NewStack(box(buttonFill, 11), button))
+	}
+	return row(5, arrow("Left", left), layout.NewSpacer(), container.NewCenter(label(text, 18, lilac, true)), layout.NewSpacer(), arrow("Right", right))
 }
 
 func (v *view) help(c challenge) screen {
-	lines := column(10, heading(c.title))
+	lines := column(9)
 	for i, rule := range c.rules {
 		lines.Add(row(10, badge(fmt.Sprint(i+1)), container.NewCenter(note(rule))))
 	}
-	lines.Add(container.NewCenter(note(c.controls)))
-	return screen{"How to play", "Controls", surface(container.NewCenter(lines)), []hint{{key: "A", text: "Return"}, {key: "B", text: "Back"}}}
+	keys := column(9)
+	for _, controls := range c.controls {
+		group := row(18)
+		for _, h := range controls {
+			group.Add(h.pair())
+		}
+		keys.Add(container.NewCenter(group))
+	}
+	body := column(18, container.NewCenter(lines), keys)
+	return screen{"How to play", c.title, surface(container.NewCenter(body)), []hint{{key: "B", text: "Back"}}}
 }

@@ -6,5 +6,10 @@ Right Right shot:largest
 A A A A A A shot:study
 A A A A A A A shot:recall
 A A shot:square
-A A Right shot:shared
+A shot:done
+A shot:solution
+Right shot:shared
+Down shot:show
+Start Select shot:reviewPause
+Down B shot:restored
 Start Down A shot:catalog

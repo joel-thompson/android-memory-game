@@ -1,6 +1,6 @@
 # Moving Figures UI polish
 
-**Status: Pass 1 approved** — verified on native Linux and visually approved on the RG477V with version 0.1.1 (build 2). Pass 2 is next.
+**Status: Pass 3 in progress** — Pass 1 (0.1.1, build 2) and Pass 2 (0.1.5, build 6) approved on the RG477V. Keep the flat cover, stable controls, fixed-position countdown and exact resume. Next: direct Practice, an optional example in Help and live A shortcuts.
 
 Keep the dark palette, mint focus, large arrows and fixed board position. Make focus changes easy to follow without moving the surrounding content. Preserve timing, scoring, hidden information and controller-first play. No new saved state.
 
@@ -8,19 +8,21 @@ Keep the dark palette, mint focus, large arrows and fixed board position. Make f
 
 - In [shared controls](../../primitives.go), reserve the chevron's width in every row. Change only the marker and colors on focus. Keep the unselected buttons distinct from the panel.
 - In [Moving Figures](../../figures_view.go), reserve space for Undo during recall and anchor the practice and replay action row independently of the prompt above it. Keep unused space inert. Strengthen grid boundaries without competing with the cursor.
-- In [the artwork](../../art.go), use one rounded silhouette per piece in the header colors. Remove offset bases, gloss, cover shadows and extruded tile edges. Keep the perspective grid and reuse the same pieces throughout play.
+- In [the artwork](../../art.go), use one rounded silhouette per piece in the header colors. Remove offset bases, gloss, cover shadows and extruded tile edges. Reuse the same pieces throughout play.
 
 **Visual checkpoint:** Compare both focus states in setup, pause, review and results. At 1280 × 960 the original labels moved 15 px and Place and Pause each moved 92 px when Undo appeared. Target zero movement at both native sizes. Check that Next move stays put from the example through the first cue. Inspect the cover, all three pieces in prompts and both grid sizes. Share before/after captures at 1280 × 960 and 620 × 400.
 
 ## 2. Clarify choices and feedback
 
+- Simplify the [library and setup cover](../../art.go) to a flat 3 × 3 arrangement of the three pieces, one move arrow and dots for empty cells. Remove the perspective board, rings and sparkles.
 - Keep library and setup separate but align the title and cover. Show **Level 1 of 5**, mute unavailable arrows without shifting them, and distinguish timed, ten-board Play from self-paced, unscored Practice.
-- Use consistent action names and directional hints. Shorten **How to play**, use the same controller symbols as the footer and leave room for the optional example. Explain the 3-second study period and automatic moves in Play; keep Practice self-paced. Use a static time label, not a new timer.
-- On pause, show the actual outcome: restart the example, restart an unfinished board with a fresh layout, or return to review. Identify the board and keep the safe action selected by default.
+- After the build 3 handheld review, replace the chevron with a rounded mint focus ring. Keep the type and control sizes. Move routine D-pad instructions to **How to play** and keep contextual shortcuts in the footer.
+- Count down **3 → 2 → 1** with one fixed-position digit, no unit. Keep surrounding labels and controls still as their contents change. Start moves automatically and keep Practice self-paced.
+- On pause, select **Resume** by default. Resume or **B** restores the same board, remaining time, move, cursor, guesses, review or replay state, regardless of focus. Separately offer **Restart board** for a fresh layout on an unfinished board or **Restart example** to rewind the demonstration. No restart after submission.
 - When a scored run is paused, show **Leaving discards your score.** next to **End run and return to library** even before the exit is focused. Activating it returns directly to the library without a confirmation prompt. Omit the warning in Practice and the example.
 - After Done only, show which pieces were correct without relying on color alone. Arrange three guesses in one cell as two above one. Keep Solution, Your picks and replay available; never expose guesses or correctness early.
 
-**Checkpoint:** Check the longest labels on the small display, both level limits, pause from each context, and zero, partial and full credit. Verify the warning is visible on opening Pause during a scored run and that one A press on the focused exit or one tap returns to the library. Compare repeated guesses and confirm replay never changes the score.
+**Checkpoint:** Check the longest labels on the small display, both level limits, pause from each context, and zero, partial and full credit. Verify the warning is visible on opening Pause during a scored run and that one A press on the focused exit or one tap returns to the library. Check that B from the same selection resumes without losing time or progress. Only explicit Restart should reset an unfinished board. Compare repeated guesses and confirm replay never changes the score.
 
 ## 3. Separate the example from Practice and make shortcuts consistent
 

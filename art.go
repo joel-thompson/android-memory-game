@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	"fyne.io/fyne/v2"
 )
@@ -35,34 +34,21 @@ var brand = vector("brand", 100, `
 <g transform="translate(0 51) scale(0.5 0.5)">`+block+`</g>
 <g transform="translate(76 76) scale(2 2)" fill="#F8FAFF">`+sparkle+`</g>`)
 
-// The cover uses the same silhouettes as play, floating over a perspective grid.
-func figuresCover() fyne.Resource {
-	var b strings.Builder
-	b.WriteString(`
-<circle cx="160" cy="155" r="141" fill="#302957"/>
-<circle cx="160" cy="155" r="120" fill="#3B316A"/>
-<circle cx="160" cy="155" r="99" fill="#473B7C"/>
-<path d="M31 178 C-2 234 205 164 284 68" fill="none" stroke="#856FCE" stroke-width="2"/>`)
-	for i := 0; i < 3; i++ {
-		for j := 0; j < 3; j++ {
-			b.WriteString(fmt.Sprintf(`<g transform="translate(%d %d)">
-<path d="M-44 0 Q-44 -3 -38 -6 L-6 -23 Q0 -26 6 -23 L38 -6 Q50 0 38 6 L6 23 Q0 26 -6 23 L-38 6 Q-44 3 -44 0Z" fill="#63569F" stroke="#9483DE" stroke-width="2"/>
-</g>`, 160+(j-i)*48, 148+(i+j)*26))
-		}
-	}
-	b.WriteString(`
-<path d="M78 220 Q126 242 182 221" fill="none" stroke="#D7CAFF" stroke-width="4" stroke-dasharray="5,7"/>
-<path d="M176 212 L192 217 L183 232" fill="none" stroke="#D7CAFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(52 48) scale(1.1 1.1)">` + disc + `</g>
-<g transform="translate(164 23) scale(1.02 1.02)">` + triangle + `</g>
-<g fill="#FFE19B" transform="translate(44 102) scale(1.3 1.3)">` + sparkle + `</g>
-<g fill="#FFFFFF" transform="translate(149 27) scale(0.9 0.9)">` + sparkle + `</g>
-<g fill="#C4A9FF" transform="translate(269 133) scale(1.6 1.6)">` + sparkle + `</g>
-<g fill="#65EACE" transform="translate(252 262) scale(0.9 0.9)">` + sparkle + `</g>
-<circle cx="26" cy="144" r="4" fill="#9586F3"/><circle cx="89" cy="34" r="3" fill="#BFA9FF"/>
-<circle cx="288" cy="96" r="4" fill="#66E5CB"/><circle cx="51" cy="253" r="3" fill="#FFBD64"/>`)
-	return vector("moving-figures", 320, b.String())
-}
+const rightArrow = "M2 10 H15 L10 5 L13 2 L23 12 L13 22 L10 19 L15 14 H2Z"
+
+// Five dots suggest the empty cells of a flat 3 × 3 board.
+var figuresCover = vector("moving-figures", 400, `
+<g fill="#505581">
+<circle cx="85" cy="85" r="9"/>
+<circle cx="315" cy="85" r="9"/>
+<circle cx="315" cy="200" r="9"/>
+<circle cx="85" cy="315" r="9"/>
+<circle cx="200" cy="315" r="9"/>
+</g>
+<g transform="translate(150 35)">`+triangle+`</g>
+<g transform="translate(35 150)">`+disc+`</g>
+<g transform="translate(265 265)">`+block+`</g>
+<path transform="translate(155 155) scale(3.75 3.75)" fill="#E6E7FF" d="`+rightArrow+`"/>`)
 
 func lineIcon(name, path string) fyne.Resource {
 	return vector(name, 24, `<path d="`+path+`" stroke="#E6E7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`)
@@ -75,13 +61,15 @@ func directionIcon(name, path string) fyne.Resource {
 
 var (
 	arrows = map[string]fyne.Resource{
-		"Right": directionIcon("right", "M2 10 H15 L10 5 L13 2 L23 12 L13 22 L10 19 L15 14 H2Z"),
+		"Right": directionIcon("right", rightArrow),
 		"Left":  directionIcon("left", "M22 10 H9 L14 5 L11 2 L1 12 L11 22 L14 19 L9 14 H22Z"),
 		"Up":    directionIcon("up", "M10 22 V9 L5 14 L2 11 L12 1 L22 11 L19 14 L14 9 V22Z"),
 		"Down":  directionIcon("down", "M10 2 V15 L5 10 L2 13 L12 23 L22 13 L19 10 L14 15 V2Z"),
 	}
-	eyeIcon   = lineIcon("watch", "M2 12 Q12 -3 22 12 Q12 27 2 12 Z M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12")
-	clockIcon = lineIcon("clock", "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 6 V12 L16 15")
-	pauseIcon = vector("pause", 24, `<rect x="4" y="3" width="6" height="18" rx="2" fill="#B19BFF"/><rect x="14" y="3" width="6" height="18" rx="2" fill="#B19BFF"/>`)
-	starIcon  = vector("star", 24, `<path d="M12 1 L15.5 8 L23 9 L17.5 14.5 L19 22 L12 18.5 L5 22 L6.5 14.5 L1 9 L8.5 8 Z" fill="#FFC36A"/>`)
+	correctIcon   = vector("correct", 24, `<path d="M2 13 L5 10 L10 15 L19 4 L22 7 L10 21 Z" fill="#5FF0C5"/>`)
+	incorrectIcon = vector("incorrect", 24, `<path d="M3 6 L6 3 L12 9 L18 3 L21 6 L15 12 L21 18 L18 21 L12 15 L6 21 L3 18 L9 12 Z" fill="#FFB887"/>`)
+	eyeIcon       = lineIcon("watch", "M2 12 Q12 -3 22 12 Q12 27 2 12 Z M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12")
+	clockIcon     = lineIcon("clock", "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 6 V12 L16 15")
+	pauseIcon     = vector("pause", 24, `<rect x="4" y="3" width="6" height="18" rx="2" fill="#B19BFF"/><rect x="14" y="3" width="6" height="18" rx="2" fill="#B19BFF"/>`)
+	starIcon      = vector("star", 24, `<path d="M12 1 L15.5 8 L23 9 L17.5 14.5 L19 22 L12 18.5 L5 22 L6.5 14.5 L1 9 L8.5 8 Z" fill="#FFC36A"/>`)
 )

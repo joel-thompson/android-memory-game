@@ -1,12 +1,23 @@
 A A shot:study
-wait:3050 press:Right A B Select shot:hidden
+wait:930 shot:two
+Start shot:paused
+Down shot:restart
+Down Down shot:leave
+wait:2500 B shot:resumed
+wait:760 shot:one
+wait:780 press:Right A B Select shot:hidden
 wait:6000 shot:recall
 release:Right Right shot:fresh
 A shot:second
 A B shot:undo
 A A shot:review
+Right shot:picks
+Down A shot:replay
+A shot:step
+Start shot:replayPause
+Select shot:ignored
+Down B shot:resumedStep
+B shot:restored
 A shot:next
-Start B shot:paused
-Down shot:leave
-Up A shot:replacement
-Start Down A shot:catalog
+Start Down A shot:replacement
+Start Down Down A shot:catalog

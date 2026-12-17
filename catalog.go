@@ -12,7 +12,8 @@ type challenge struct {
 	cover                             fyne.Resource
 	levels                            []string
 	rules                             []string
-	controls, pauseNote               string
+	controls                          [][]hint
+	playDetail, practiceDetail        string
 	start                             func(int, bool, time.Time) session
 }
 
@@ -20,8 +21,11 @@ type session interface {
 	handle(action, time.Time) outcome
 	deadline() time.Time
 	advance(time.Time) bool
-	resume(time.Time)
+	resume(pausedFor time.Duration)
+	canRestart() bool
+	restart(time.Time)
 	playScreen(*view) screen
+	pauseInfo(difficulty int) pauseInfo
 	resultCard() fyne.CanvasObject
 }
 
@@ -32,18 +36,21 @@ func catalog() []challenge {
 	}
 	return []challenge{{
 		id: "moving-figures", title: "Moving Figures", category: "SPATIAL MEMORY",
-		goal:   "Follow the hidden shapes.\nPlace them where they land.",
-		length: "10 boards   ·   2–5 min",
-		cover:  figuresCover(), levels: descriptions,
+		goal:           "Follow the hidden shapes.\nPlace them where they land.",
+		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
+		playDetail:     fmt.Sprintf("Timed · %d boards", boardsPerBlock),
+		practiceDetail: "Self-paced · Unscored",
+		cover:          figuresCover, levels: descriptions,
 		rules: []string{
-			"Remember where each shape starts.",
-			"Follow the arrows in your head. Each move is one cell.",
-			"Shapes stay on the board and never overlap.",
-			"Place each shape, then choose Done. Take your time.",
-			"Use Left / Right to compare your picks with the solution.",
+			"Memorize the starting cells before the shapes disappear.",
+			fmt.Sprintf("Moves start after %d seconds in Play. In Practice, press A.", studyTime/time.Second),
+			"Follow each arrow one cell. No wrapping or overlaps.",
+			"Place each shape at its final cell, then choose Done.",
 		},
-		controls:  "D-pad: Move      A: Place / Done      B: Undo      Start: Pause",
-		pauseNote: "Unfinished boards restart with a new layout.",
+		controls: [][]hint{
+			{{key: "Up / Down", text: "Choose"}, {key: "Left / Right", text: "Level / compare"}, {key: "D-pad", text: "Move"}},
+			{{key: "A", text: "Confirm / place"}, {key: "B", text: "Back / resume / undo"}, {key: "Start", text: "Pause"}},
+		},
 		start: func(level int, practice bool, now time.Time) session {
 			return newFigures(level, practice, now)
 		},

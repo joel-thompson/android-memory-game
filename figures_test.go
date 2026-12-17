@@ -49,10 +49,44 @@ func TestLegalBoards(t *testing.T) {
 
 func (f *figures) key(key string) outcome { return f.handle(action{key: key}, startTime) }
 
+func TestLateCountdown(t *testing.T) {
+	f := newFigures(0, false, startTime)
+	end := startTime.Add(studyTime)
+	if !f.advance(end.Add(-time.Millisecond)) || f.secondsLeft != 1 || f.deadline() != end || f.phase != memorize {
+		t.Fatal("late tick extended study", f)
+	}
+	if f.advance(end.Add(-1)) || !f.advance(end) || f.phase != cue || f.turn != 1 || f.deadline() != end.Add(cueTime) {
+		t.Fatal("first cue", f)
+	}
+	f.restart(startTime)
+	late := end.Add(2 * time.Second)
+	if !f.advance(late) || f.secondsLeft != 0 || f.phase != cue || f.turn != 1 || f.deadline() != late.Add(cueTime) {
+		t.Fatal("skipped or shortened cue", f)
+	}
+}
+
+func TestStudyCountdown(t *testing.T) {
+	f := newFigures(0, false, startTime)
+	now := startTime
+	for left := 3; left > 0; left-- {
+		now = now.Add(time.Second)
+		if f.secondsLeft != left || f.phase != memorize || f.turn != 0 || f.key("A") != ignored {
+			t.Fatalf("expected %d seconds of study, got %+v", left, f)
+		}
+		if f.deadline() != now || f.advance(now.Add(-1)) || !f.advance(now) {
+			t.Fatal("countdown boundary", f)
+		}
+	}
+	if f.phase != cue || f.turn != 1 || f.secondsLeft != 0 {
+		t.Fatal("first cue", f)
+	}
+}
+
 func TestScoredTimingAndPlacement(t *testing.T) {
 	f := newFigures(0, false, startTime)
 	f.round = example
 	now := startTime.Add(3 * time.Second)
+	f.advance(now.Add(-time.Second))
 	for i := 1; i <= 4; i++ {
 		if f.deadline() != now || f.advance(now.Add(-1)) || !f.advance(now) || f.phase != cue || f.turn != i {
 			t.Fatal("cue boundary", f)
@@ -100,9 +134,9 @@ func TestScoredTimingAndPlacement(t *testing.T) {
 	if f.phase != memorize || f.boards != 1 {
 		t.Fatal("next board", f)
 	}
-	f.resume(now)
+	f.restart(now)
 	if f.boards != 1 || f.due != now.Add(studyTime) {
-		t.Fatal("resume", f)
+		t.Fatal("restart", f)
 	}
 }
 
