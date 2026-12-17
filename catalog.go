@@ -15,6 +15,7 @@ type challenge struct {
 	controls                          [][]hint
 	playDetail, practiceDetail        string
 	start                             func(int, bool, time.Time) session
+	example                           func() session
 }
 
 type session interface {
@@ -43,7 +44,7 @@ func catalog() []challenge {
 		cover:          figuresCover, levels: descriptions,
 		rules: []string{
 			"Memorize the starting cells before the shapes disappear.",
-			fmt.Sprintf("Moves start after %d seconds in Play. In Practice, press A.", studyTime/time.Second),
+			fmt.Sprintf("Play: %d seconds to study. Practice and example: A to step.", studyTime/time.Second),
 			"Follow each arrow one cell. No wrapping or overlaps.",
 			"Place each shape at its final cell, then choose Done.",
 		},
@@ -51,6 +52,7 @@ func catalog() []challenge {
 			{{key: "Up / Down", text: "Choose"}, {key: "Left / Right", text: "Level / compare"}, {key: "D-pad", text: "Move"}},
 			{{key: "A", text: "Confirm / place"}, {key: "B", text: "Back / resume / undo"}, {key: "Start", text: "Pause"}},
 		},
+		example: func() session { return &figures{round: example, phase: walkthrough} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newFigures(level, practice, now)
 		},

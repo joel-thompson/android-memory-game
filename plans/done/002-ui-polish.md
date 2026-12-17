@@ -1,6 +1,6 @@
 # Moving Figures UI polish
 
-**Status: Pass 3 in progress** — Pass 1 (0.1.1, build 2) and Pass 2 (0.1.5, build 6) approved on the RG477V. Keep the flat cover, stable controls, fixed-position countdown and exact resume. Next: direct Practice, an optional example in Help and live A shortcuts.
+**Status: Done** — all three passes verified on native Linux with desktop keys and the virtual pad at both display sizes. Pass 1 (0.1.1, build 2) and Pass 2 (0.1.5, build 6) approved on the RG477V. Pass 3 [handheld checks](../../README.md#handheld-verification) remain separate.
 
 Keep the dark palette, mint focus, large arrows and fixed board position. Make focus changes easy to follow without moving the surrounding content. Preserve timing, scoring, hidden information and controller-first play. No new saved state.
 

@@ -6,3 +6,7 @@ A shot:study
 Start shot:paused
 Down Down press:B repeat:B press:B release:B shot:resumed
 Start Down Down A shot:fresh
+Select press:A repeat:A press:A release:A shot:example
+A shot:step
+press:B repeat:B press:B release:B shot:help
+B shot:library

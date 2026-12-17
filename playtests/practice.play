@@ -1,10 +1,5 @@
-A Down A shot:example
-A shot:down
-Start Select shot:examplePause
-Down Down B shot:resumedExample
-Start Down A shot:restart
-A A A A shot:landed
-A shot:study
+A Down A shot:study
+X shot:noSkip
 A Right B shot:hidden
 A A A A shot:recall
 B shot:noUndo

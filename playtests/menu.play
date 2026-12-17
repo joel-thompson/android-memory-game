@@ -1,10 +1,15 @@
 B X Y L2 Start shot:ignored
 Select Down Select Start shot:help
-A shot:library
+B shot:library
 press:Down A wait:550 shot:held
 release:Down Down shot:practice
 Right shot:mode
 Select shot:setupHelp
+A shot:example
+A B shot:early
+B shot:afterEarly
+Select A A A A A shot:landed
+A shot:finished
 B shot:restored
 B shot:catalog
 A shot:fresh

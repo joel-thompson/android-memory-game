@@ -4,3 +4,7 @@ blur wait:400 focus wait:1200 shot:paused
 Start Select shot:ignored
 Down Down B shot:resumed
 Start Down Down A shot:catalog
+Select A A shot:step
+blur wait:400 focus wait:400 shot:examplePause
+Down Down B shot:resumedStep
+B B shot:returned

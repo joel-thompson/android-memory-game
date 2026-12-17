@@ -140,18 +140,50 @@ func TestScoredTimingAndPlacement(t *testing.T) {
 	}
 }
 
+func TestVisibleExample(t *testing.T) {
+	f := &figures{round: example, phase: walkthrough}
+	for _, key := range []string{"X", "Select", "Right", "Cell"} {
+		if f.key(key) != ignored {
+			t.Fatalf("%s changed example", key)
+		}
+	}
+	steps := []positions{{4, 6}, {4, 7}, {5, 7}, {5, 4}}
+	for i, want := range steps {
+		if f.key("A") != changed || f.turn != i+1 || f.after(f.turn) != want || !f.deadline().IsZero() {
+			t.Fatalf("expected one self-paced move to %v, got %+v", want, f)
+		}
+	}
+	if f.key("A") != finished || f.boards != 0 {
+		t.Fatal("expected an unscored finish", f)
+	}
+}
+
+func TestPracticeStartsAtSelectedLevel(t *testing.T) {
+	for i, l := range levels {
+		f := newFigures(i, true, startTime)
+		if f.phase != memorize || f.level != l || f.start == example.start || !f.deadline().IsZero() || f.secondsLeft != 0 {
+			t.Fatal("expected a fresh untimed board", f)
+		}
+		if f.key("X") != ignored || f.key("Cell") != ignored || f.advance(startTime.Add(time.Hour)) {
+			t.Fatal("advanced study without A", f)
+		}
+		for turn := 1; turn <= l.moves; turn++ {
+			if f.key("A") != changed || f.phase != cue || f.turn != turn || !f.deadline().IsZero() {
+				t.Fatalf("expected manual move %d, got %+v", turn, f)
+			}
+			if f.key("B") != ignored || f.key("X") != ignored || f.key("Cell") != ignored {
+				t.Fatal("input leaked into hidden cue", f)
+			}
+		}
+		if f.key("A") != changed || f.phase != recall {
+			t.Fatal("expected recall", f)
+		}
+	}
+}
+
 func TestPracticeAndPartialCredit(t *testing.T) {
 	f := newFigures(4, true, startTime)
-	if f.phase != walkthrough || f.after(4) != (positions{5, 4}) {
-		t.Fatal(f)
-	}
-	for range 5 {
-		f.key("A")
-	}
-	if f.phase != memorize || f.level != levels[4] || f.advance(startTime.Add(time.Hour)) {
-		t.Fatal(f)
-	}
-	for range 7 {
+	for range f.moves + 1 {
 		f.key("A")
 	}
 	if f.phase != recall || f.key("Cell") != placed {

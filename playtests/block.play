@@ -14,8 +14,13 @@ Down A wait:9700 A A A shot:last
 Start shot:reviewPause
 B shot:checked
 A Start shot:results
-Select B shot:restored
+Select shot:help
+A A B shot:early
+B shot:restored
 Down shot:leave
-Select B shot:leaveRestored
+Select A shot:example
+A A A A shot:landed
+A shot:finished
+B shot:leaveRestored
 Up A shot:again
 Start Down Down A shot:catalog

@@ -19,7 +19,7 @@ type view struct {
 	audio      *output
 
 	content, frame *fyne.Container
-	targets        map[action]*target
+	targets        map[action][]*target
 	coverID        string
 	cover          *canvas.Image
 }
@@ -45,7 +45,7 @@ func newView() *view {
 }
 
 func (v *view) refresh() {
-	v.targets = make(map[action]*target)
+	v.targets = make(map[action][]*target)
 	s := v.screen()
 	header := row(11, icon(brand, 30), label(s.title, 22, ink, true), layout.NewSpacer(), badge(s.status))
 	body := container.NewBorder(header, v.legend(s.hints), nil, nil, inset(0, 11, s.body))
@@ -167,5 +167,10 @@ func (v *view) help(c challenge) screen {
 		keys.Add(container.NewCenter(group))
 	}
 	body := column(18, container.NewCenter(lines), keys)
-	return screen{"How to play", c.title, surface(container.NewCenter(body)), []hint{{key: "B", text: "Back"}}}
+	var hints []hint
+	if c.example != nil {
+		hints = append(hints, hint{key: "A", text: "Try example"})
+	}
+	hints = append(hints, hint{key: "B", text: "Back"})
+	return screen{"How to play", c.title, surface(container.NewCenter(body)), hints}
 }

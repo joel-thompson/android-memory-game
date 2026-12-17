@@ -2,6 +2,7 @@ package main
 
 import (
 	"image/color"
+	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -103,12 +104,13 @@ func (t *target) Tapped(*fyne.PointEvent)             { t.tap() }
 func (v *view) target(a action, obj fyne.CanvasObject) *target {
 	t := &target{content: obj}
 	t.tap = func() {
-		if v.targets[a] == t {
+		if slices.Contains(v.targets[a], t) {
 			v.act(a)
 		}
 	}
 	t.ExtendBaseWidget(t)
-	v.targets[a] = t
+	// The main button and its footer shortcut can share an action.
+	v.targets[a] = append(v.targets[a], t)
 	return t
 }
 
@@ -185,7 +187,7 @@ func (v *view) legend(hints []hint) *fyne.Container {
 			continue
 		}
 		switch h.key {
-		case "Start", "Select", "B":
+		case "A", "B", "Start", "Select":
 			pair = v.target(action{key: h.key}, pair)
 		}
 		keys.Add(pair)

@@ -11,7 +11,7 @@ import (
 
 func (f *figures) boardStatus(difficulty int) string {
 	if f.phase == walkthrough {
-		return "Practice    ·    Example"
+		return "Example"
 	}
 	if f.practice {
 		return fmt.Sprintf("Practice    ·    Level %d    ·    Unscored", difficulty+1)
@@ -25,13 +25,14 @@ func (f *figures) boardStatus(difficulty int) string {
 
 func (f *figures) pauseInfo(difficulty int) pauseInfo {
 	p := pauseInfo{status: f.boardStatus(difficulty), leave: "Return to library"}
-	if !f.practice {
-		p.leave = "End run and return to library"
-		p.warning = "Leaving discards your score."
-	}
 	if f.phase == walkthrough {
-		p.restart = "Restart example"
-	} else if f.canRestart() {
+		p.restart, p.leave = "Restart example", "Return to Help"
+		return p
+	}
+	if !f.practice {
+		p.leave, p.warning = "End run and return to library", "Leaving discards your score."
+	}
+	if f.canRestart() {
 		p.restart, p.note = "Restart board", "Restarting gives you a new layout."
 	}
 	return p
@@ -136,19 +137,22 @@ func (f *figures) prompt(v *view) (fyne.CanvasObject, []hint) {
 		} else {
 			prompt = f.instruction()
 		}
-		if f.practice || f.phase == replay {
+		if f.practice || f.phase == replay || f.phase == walkthrough {
 			next = "Next move"
 			if f.turn == f.moves {
 				switch f.phase {
 				case walkthrough:
-					next = "Try it hidden"
+					next = "Return to Help"
 				case replay:
 					next = "Return to review"
 				default:
 					next = "Place shapes"
 				}
 			}
-			if f.phase == replay {
+			switch f.phase {
+			case walkthrough:
+				hints = []hint{{key: "B", text: "Help"}}
+			case replay:
 				hints = []hint{{key: "B", text: "Review"}}
 			}
 		}

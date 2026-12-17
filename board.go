@@ -15,9 +15,18 @@ const (
 	results
 )
 
+// Help can launch a separate session. Keep the caller's focus and completed
+// session together until the player backs out of Help itself.
+type helpOrigin struct {
+	page   page
+	choice int
+	active session
+}
+
 type model struct {
 	catalog                      []challenge
-	page, helpReturn             page
+	page                         page
+	helpReturn                   *helpOrigin
 	selected, choice, difficulty int
 	active                       session
 	pausedAt                     time.Time
@@ -51,18 +60,23 @@ func (m *model) handle(a action, now time.Time) outcome {
 		}
 		result := m.active.handle(a, now)
 		if result == finished {
-			m.page, m.choice = results, 0
+			m.returnToMenu(results)
 		}
 		return result
 	}
-	if a.key == "B" || (m.page == help && a.key == "A") {
+	if a.key == "B" {
 		return m.back(now)
 	}
 	if m.page == help {
-		return ignored
+		if a.key != "A" || m.current().example == nil {
+			return ignored
+		}
+		m.active, m.page = m.current().example(), playing
+		return changed
 	}
 	if a.key == "Select" && m.page != paused {
-		m.helpReturn, m.page = m.page, help
+		m.helpReturn = &helpOrigin{m.page, m.choice, m.active}
+		m.page, m.choice, m.active = help, 0, nil
 		return changed
 	}
 	return m.menu(a, now)
@@ -73,20 +87,29 @@ func (m *model) handle(a action, now time.Time) outcome {
 func (m *model) back(now time.Time) outcome {
 	switch m.page {
 	case help:
-		m.page = m.helpReturn
+		from := m.helpReturn
+		m.page, m.choice, m.active = from.page, from.choice, from.active
+		m.helpReturn = nil
 	case paused:
 		m.active.resume(now.Sub(m.pausedAt))
 		m.page, m.choice = playing, 0
 	case options, results:
-		m.toLibrary()
+		m.returnToMenu(library)
 	default:
 		return ignored
 	}
 	return changed
 }
 
-func (m *model) toLibrary() {
-	m.page, m.active = library, nil
+// Finishing the example and leaving it through Pause both return to Help.
+func (m *model) returnToMenu(next page) {
+	if m.helpReturn != nil {
+		next = help
+	}
+	m.page, m.choice = next, 0
+	if next != results {
+		m.active = nil
+	}
 }
 
 // Pause always starts with Resume and ends with the exit. Only an
@@ -138,7 +161,7 @@ func (m *model) confirmChoice(now time.Time) outcome {
 	case m.page == options:
 		m.begin(m.choice == 1, now)
 	case m.choice == m.menuSize()-1:
-		m.toLibrary()
+		m.returnToMenu(library)
 	case m.page == paused:
 		if m.choice == 0 {
 			return m.back(now)

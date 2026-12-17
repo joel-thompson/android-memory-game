@@ -136,7 +136,6 @@ const (
 )
 
 type figures struct {
-	load                     level
 	practice                 bool
 	boards, correct, perfect int
 
@@ -152,19 +151,18 @@ type figures struct {
 }
 
 func newFigures(difficulty int, practice bool, now time.Time) *figures {
-	f := &figures{load: levels[difficulty], practice: practice, round: example}
-	if !practice {
-		f.fresh(now)
-	}
+	// Treat the worked example as the previous layout for the first deal.
+	f := &figures{practice: practice, round: round{level: levels[difficulty], start: example.start}}
+	f.fresh(now)
 	return f
 }
 
 func (f *figures) fresh(now time.Time) {
-	r := deal(f.load, rand.IntN)
+	r := deal(f.level, rand.IntN)
 	for r.start == f.start {
-		r = deal(f.load, rand.IntN)
+		r = deal(f.level, rand.IntN)
 	}
-	*f = figures{load: f.load, practice: f.practice, boards: f.boards, correct: f.correct,
+	*f = figures{practice: f.practice, boards: f.boards, correct: f.correct,
 		perfect: f.perfect, round: r, phase: memorize}
 	if !f.practice {
 		f.due = now.Add(studyTime)
@@ -264,14 +262,12 @@ func (f *figures) handle(a action, now time.Time) outcome {
 	switch f.phase {
 	case walkthrough, replay:
 		switch {
-		case a.key == "B" && f.phase == replay:
-			f.phase = reveal
-		case a.key != "A":
-			return ignored
-		case f.turn < f.moves:
+		case a.key == "A" && f.turn < f.moves:
 			f.turn++
+		case a.key != "A" && a.key != "B":
+			return ignored
 		case f.phase == walkthrough:
-			f.fresh(now)
+			return finished
 		default:
 			f.phase = reveal
 		}

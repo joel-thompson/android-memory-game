@@ -27,13 +27,15 @@ func TestCatalog(t *testing.T) {
 	if m.page != help || m.key("Down") != ignored || m.key("Select") != ignored {
 		t.Fatal(m)
 	}
-	m.key("B")
+	m.key("A") // Try example
+	m.key("B") // Help
+	m.key("B") // setup
 	if m.page != options || m.choice != 1 || m.difficulty != 1 {
 		t.Fatal(m)
 	}
 	m.key("A")
 	f := m.active.(*figures)
-	if f.phase != walkthrough || f.load != levels[1] {
+	if f.phase != memorize || !f.practice || f.level != levels[1] {
 		t.Fatal(f)
 	}
 	m.key("Start")
@@ -51,6 +53,44 @@ func TestCatalog(t *testing.T) {
 	m.key("B")
 	if m.page != library {
 		t.Fatal(m)
+	}
+}
+
+func TestHelpExample(t *testing.T) {
+	for _, from := range []page{library, options, results} {
+		m := model{catalog: catalog(), page: from, difficulty: 4}
+		if from != library {
+			m.choice = 1
+		}
+		score := figures{round: round{level: levels[4]}, phase: reveal, boards: boardsPerBlock, correct: 22, perfect: 4}
+		want := score
+		if from == results {
+			m.active = &score
+		}
+		before := m
+		for _, keys := range [][]string{
+			{"A", "B"},                          // leave early
+			{"A", "Start", "Down", "Down", "A"}, // exit through Pause
+			{"A", "A", "A", "A", "A"},           // finish
+		} {
+			m.key("Select")
+			m.key("A")
+			f, ok := m.active.(*figures)
+			if !ok || m.page != playing || f.phase != walkthrough || f.round != example || f.turn != 0 {
+				t.Fatal("expected the fixed example regardless of level", f)
+			}
+			for _, key := range keys {
+				m.key(key)
+			}
+			if m.page != help || m.active != nil || !m.deadline().IsZero() {
+				t.Fatalf("%v didn't return to Help: %+v", keys, m)
+			}
+			m.key("B")
+			if m.page != from || m.choice != before.choice || m.difficulty != before.difficulty ||
+				m.active != before.active || score != want {
+				t.Fatalf("Help lost the caller after %v: %+v", keys, m)
+			}
+		}
 	}
 }
 

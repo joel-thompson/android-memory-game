@@ -3,8 +3,10 @@ Right shot:five
 Right shot:six
 Right shot:third
 Right Right shot:largest
-A A A A A A shot:study
-A A A A A A A shot:recall
+A shot:study
+X shot:noSkip
+A shot:hidden
+A A A A A A shot:recall
 A A shot:square
 A shot:done
 A shot:solution

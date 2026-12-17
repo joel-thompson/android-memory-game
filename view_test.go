@@ -43,12 +43,20 @@ func checkScreen(t *testing.T, v *view, want ...string) map[string]bool {
 	return seen
 }
 
+func (v *view) onlyTarget(t *testing.T, a action) *target {
+	t.Helper()
+	if len(v.targets[a]) != 1 {
+		t.Fatalf("want one target for %v, got %d", a, len(v.targets[a]))
+	}
+	return v.targets[a][0]
+}
+
 func TestLevelLimitsAndHelp(t *testing.T) {
 	v := testView(t)
 	v.act(action{key: "Select"})
-	checkScreen(t, v, "How to play", "Choose", "Level / compare", "D-pad", "Move", "Confirm / place", "Back / resume / undo", "Pause")
-	if len(v.targets) != 1 || v.targets[action{key: "B"}] == nil {
-		t.Fatal("only the Back shortcut should be live in Help")
+	checkScreen(t, v, "How to play", "Choose", "Level / compare", "D-pad", "Move", "Confirm / place", "Back / resume / undo", "Pause", "Try example")
+	if len(v.targets) != 2 || len(v.targets[action{key: "A"}]) != 1 || len(v.targets[action{key: "B"}]) != 1 {
+		t.Fatal("only Try example and Back should be live in Help")
 	}
 	v.act(action{key: "B"})
 	v.act(action{key: "A"})
@@ -59,14 +67,14 @@ func TestLevelLimitsAndHelp(t *testing.T) {
 		t.Fatal("wrong arrows enabled at first level")
 	}
 	for range len(levels) - 1 {
-		test.Tap(v.targets[right])
+		test.Tap(v.onlyTarget(t, right))
 	}
 	v.act(right)
 	checkScreen(t, v, "Level 5 of 5")
 	if v.targets[right] != nil || v.targets[left] == nil {
 		t.Fatal("wrong arrows enabled at last level")
 	}
-	test.Tap(v.targets[left])
+	test.Tap(v.onlyTarget(t, left))
 	checkScreen(t, v, "Level 4 of 5")
 }
 
@@ -172,6 +180,58 @@ func TestCountdownAlignment(t *testing.T) {
 	}
 }
 
+func TestHelpWithoutExample(t *testing.T) {
+	v := testView(t)
+	v.model.catalog[0].example = nil
+	v.act(action{key: "Select"})
+	if checkScreen(t, v, "How to play", "Back")["Try example"] || v.targets[action{key: "A"}] != nil {
+		t.Fatal("Help offers a missing example")
+	}
+	v.act(action{key: "A"})
+	checkScreen(t, v, "How to play")
+	v.act(action{key: "B"})
+	checkScreen(t, v, "Challenge library")
+}
+
+func TestExamplePause(t *testing.T) {
+	v := testView(t)
+	key := func(k string) { v.act(action{key: k}) }
+	key("Select")
+	try := v.onlyTarget(t, action{key: "A"})
+	test.Tap(try)
+	test.Tap(try) // stale Try example must not also take the first step
+	checkScreen(t, v, "Example", "Watch the moves", "Next move", "Help")
+	key("A")
+	checkScreen(t, v, "MOVE 1 OF 4", "Circle Down")
+	before := *v.model.active.(*figures)
+	key("Start")
+	seen := checkScreen(t, v, "Example", "Resume", "Restart example", "Return to Help")
+	if seen["Leaving discards your score."] || seen["Return to library"] {
+		t.Fatal("example doesn't leave for the library or lose the caller's score")
+	}
+	key("Down")
+	key("Down")
+	key("B")
+	if v.model.page != playing || *v.model.active.(*figures) != before || v.timer != nil {
+		t.Fatal("B didn't restore the same example step")
+	}
+	key("Start")
+	key("Down")
+	key("A")
+	checkScreen(t, v, "Watch the moves")
+	for range 4 {
+		key("A")
+	}
+	checkScreen(t, v, "MOVE 4 OF 4", "Return to Help")
+	last := v.onlyTarget(t, action{key: "A"})
+	test.Tap(last)
+	test.Tap(last) // don't reopen the example
+	checkScreen(t, v, "How to play", "Try example")
+	key("A")
+	test.Tap(v.onlyTarget(t, action{key: "B"}))
+	checkScreen(t, v, "How to play", "Try example")
+}
+
 func TestPauseChoices(t *testing.T) {
 	v := testView(t)
 	const warning = "Leaving discards your score."
@@ -182,7 +242,6 @@ func TestPauseChoices(t *testing.T) {
 		practice bool
 		restart  string
 	}{
-		{walkthrough, true, "Restart example"},
 		{memorize, true, "Restart board"},
 		{recall, true, "Restart board"},
 		{replay, true, ""},
@@ -194,7 +253,7 @@ func TestPauseChoices(t *testing.T) {
 		{reveal, false, ""},
 		{replay, false, ""},
 	} {
-		f := &figures{practice: tc.practice, load: example.level, round: example, phase: tc.phase, turn: 1}
+		f := &figures{practice: tc.practice, round: example, phase: tc.phase, turn: 1}
 		v.model.active, v.model.page = f, playing
 		if !tc.practice {
 			f.boards, f.correct = 9, 12
@@ -225,7 +284,7 @@ func TestPauseChoices(t *testing.T) {
 		if v.model.choice != 0 {
 			t.Fatal("Resume not selected on opening Pause")
 		}
-		back := v.targets[action{key: "B"}]
+		back := v.onlyTarget(t, action{key: "B"})
 		for range last {
 			key("Down")
 		}
@@ -233,32 +292,70 @@ func TestPauseChoices(t *testing.T) {
 		if v.model.page != paused || v.model.choice != last {
 			t.Fatal("stale Back tap")
 		}
-		test.Tap(v.targets[action{key: "B"}])
+		test.Tap(v.onlyTarget(t, action{key: "B"}))
 		if v.model.page != playing || v.model.active != f || *f != before {
 			t.Fatalf("Back changed phase %d or its contents: %+v", tc.phase, f)
 		}
 		key("Start")
-		test.Tap(v.targets[action{"Choice", last}])
+		test.Tap(v.onlyTarget(t, action{"Choice", last}))
 		if v.model.page != library || v.model.active != nil {
 			t.Fatal("exit tap didn't end the session")
 		}
 	}
 }
 
+func TestAShortcuts(t *testing.T) {
+	v := testView(t)
+	a := action{key: "A"}
+	// Exercise both the main button and the footer on separate visits.
+	for i := range 2 {
+		open := v.targets[a]
+		if len(open) != 2 {
+			t.Fatalf("expected two Open targets, got %d", len(open))
+		}
+		test.Tap(open[i])
+		checkScreen(t, v, "Choose a mode")
+		test.Tap(open[1-i])
+		if v.model.page != options {
+			t.Fatal("stale Open started play")
+		}
+		v.model.begin(false, startTime)
+		f := v.model.active.(*figures)
+		for !f.deadline().IsZero() {
+			f.advance(f.deadline())
+		}
+		v.refresh()
+		v.act(action{key: "Right"})
+		place := v.onlyTarget(t, a)
+		test.Tap(place)
+		test.Tap(place)
+		if f.phase != recall || f.entered != 1 || f.guesses[0] != 5 {
+			t.Fatal("Place must use the cursor exactly once", f)
+		}
+		test.Tap(v.onlyTarget(t, a))
+		checkScreen(t, v, "All placed", "Done")
+		done := v.targets[a]
+		if f.boards != 0 || len(done) != 2 {
+			t.Fatal("both Done targets required before submission")
+		}
+		test.Tap(done[i])
+		checkScreen(t, v, "Solution")
+		test.Tap(done[1-i])
+		if f.boards != 1 || f.phase != reveal {
+			t.Fatal("Done must submit once without advancing to another board", f)
+		}
+		v.act(action{key: "Start"})
+		v.act(action{key: "Down"})
+		v.act(a)
+	}
+}
+
 func TestTouchAndController(t *testing.T) {
 	v := testView(t)
 	key := func(name fyne.KeyName) { v.mobileKey(&fyne.KeyEvent{Name: name}) }
-	open := v.targets[action{key: "A"}]
-	test.Tap(open)
-	test.Tap(open) // stale tap
-	if v.model.page != options {
-		t.Fatal(v.model)
-	}
-	test.Tap(v.targets[action{"Choice", 1}])
+	key(fyne.KeyA)
+	test.Tap(v.onlyTarget(t, action{"Choice", 1}))
 	f := v.model.active.(*figures)
-	for range 5 {
-		key(fyne.KeyA)
-	}
 	if f.phase != memorize || v.timer != nil || v.targets[action{"Cell", 1}] != nil {
 		t.Fatal(f)
 	}
@@ -278,7 +375,7 @@ func TestTouchAndController(t *testing.T) {
 	if f.cursor != 5 {
 		t.Fatal("fresh press", f)
 	}
-	tile := v.targets[action{"Cell", 1}]
+	tile := v.onlyTarget(t, action{"Cell", 1})
 	test.Tap(tile)
 	test.Tap(tile)
 	if f.guesses[0] != 1 || f.entered != 1 || f.cursor != 4 {
@@ -287,12 +384,12 @@ func TestTouchAndController(t *testing.T) {
 	key(fyne.KeyDown)
 	before := *f
 	key(fyne.KeyF5)
-	test.Tap(v.targets[action{"Choice", 0}])
+	test.Tap(v.onlyTarget(t, action{"Choice", 0}))
 	if *f != before || v.model.page != playing {
 		t.Fatal("blur then resume lost a placement or cursor", f)
 	}
 	key(fyne.KeyF1)
-	test.Tap(v.targets[action{"Choice", 1}])
+	test.Tap(v.onlyTarget(t, action{"Choice", 1}))
 	if f.phase != memorize || f.entered != 0 || f.start == before.start || v.timer != nil {
 		t.Fatal("explicit Practice restart", f)
 	}
@@ -313,7 +410,7 @@ func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	press(fyne.KeyF1)
 	v.setForeground(false)
 	press(fyne.KeyA)
-	test.Tap(v.targets[action{"Choice", 0}])
+	test.Tap(v.onlyTarget(t, action{"Choice", 0}))
 	v.setForeground(true)
 	if v.model.page != paused || v.timer != nil {
 		t.Fatal("input into paused app")
@@ -434,7 +531,6 @@ func TestThreeGuessesInOneCell(t *testing.T) {
 func TestGridOnlyDrawsDisclosedPieces(t *testing.T) {
 	v := testView(t)
 	f := newFigures(4, true, startTime)
-	f.fresh(startTime)
 	// Inspect the board independently of the prompt. No text or font glyphs
 	// are needed to identify a piece, including in the smaller 4 × 4 cells.
 	check := func(want ...fyne.Resource) {
