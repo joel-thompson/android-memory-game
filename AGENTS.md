@@ -10,7 +10,7 @@ For Go changes, run `task lint` after each logical change that builds, fix new f
 | --- | --- |
 | Add a challenge | [Challenge checklist](agents/customizing.md) |
 | Change input, model, timing or lifecycle | [Architecture](agents/architecture.md) |
-| Build widgets or change layout | [UI](agents/ui.md) |
+| Build widgets, change layout or create artwork | [UI](agents/ui.md) · [Signal Press art direction](art/ART_DIRECTION.md) |
 | Handle callbacks or workers | [Callbacks](agents/callbacks.md) |
 | Change behavior | [Automated tests](agents/testing.md) |
 | Launch or inspect the native app | [Private display and playtests](agents/visual-testing.md) |

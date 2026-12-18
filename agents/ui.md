@@ -4,7 +4,7 @@ Build widgets separately from app and window startup. A test should be able to c
 
 ## One collection, different games
 
-Reuse the [menu screens](../view.go) rather than recreating them per challenge. Players should recognize setup, Help, Pause and results and know where to look for focus and button hints. Keep the dark palette, rounded panels, type sizes, mint focus ring and controller symbols consistent through play. If a common control needs improving, change the [shared primitive](../primitives.go) for the collection.
+Reuse the [menu screens](../view.go) rather than recreating them per challenge. Players should recognize setup, Help, Pause and results and know where to look for focus and button hints. For the revamp, follow [Signal Press](../art/ART_DIRECTION.md). The dark palette, rounded panels and mint ring describe the current app, not the target style. Keep typography, focus and controller symbols consistent through play. If a common control needs improving, change the [shared primitive](../primitives.go) for the collection.
 
 Give each game its identity through its pieces, cues and playfield. Draw the cover as a simple, flat illustration of those elements in the collection palette, legible at thumbnail size. Change the playfield layout when the task benefits; a row of digits doesn't need a square grid.
 
@@ -36,9 +36,9 @@ Start with [shared primitives](../primitives.go) for typography, spacing, panels
 
 **Changing content must stay aligned.** Give the changing value a stable position and reserve enough space for every variant. Never let a different digit, plural ending, label or focus state shift neighboring text or controls. For example, center the study countdown as a single monospaced digit without a unit. Compare the positions and sizes at **every** transition (including 2 → 1) in [view tests](../view_test.go) and on both native profiles.
 
-Draw the mint focus ring inside the shared button rather than adding a marker beside the text. Anchor persistent shortcuts at the right end of the footer so contextual actions can appear to their left without shifting them. Check Pause before and after Undo appears.
+Draw focus inside the shared button’s existing bounds so it never shifts the label. Anchor persistent shortcuts at the right end of the footer so contextual actions can appear to their left without shifting them. Check Pause before and after Undo appears.
 
-[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The Moving Figures cover uses the pieces, a single move arrow and dots instead of perspective or decoration. Share the rasterized cover pixels by challenge ID between the list and setup, with separate image sizes. Rendering the SVG on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
+[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The current Moving Figures cover uses the pieces, a single move arrow and dots. Keep any poster-style repetitions off the live board. Share the rasterized cover pixels by challenge ID between the list and setup, with separate image sizes. Rendering the SVG on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
 
 Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Set digit → Done: the old button must never submit the board.
 
