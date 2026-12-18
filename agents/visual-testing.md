@@ -5,7 +5,7 @@ Use the [Linux prerequisites](../README.md#playtest-on-linux). Launch **only** w
 ## Play one decision at a time
 
 1. Pick a context and expected result from the [index](../playtests/README.md). Start at the project root: `s=$(scripts/ui start --pad --record)`. In one shell set `trap 'scripts/ui stop "$s"' EXIT`. Across tool calls save the printed absolute path instead of relying on shell state.
-2. Run `scripts/ui shot "$s"` and **inspect the printed PNG inline**. Never open a viewer. If the image isn't available say so; a successful command doesn't prove a repaint. On the small display, check the library footer before any input. If it starts clipped, save that frame and retry in a fresh session to distinguish a startup sizing issue from a later layout change.
+2. Run `scripts/ui shot "$s"` and **inspect the printed PNG inline**. Never open a viewer. If the image isn't available say so; a successful command doesn't prove a repaint. For `start small`, [check the first frame](#small-preview-startup) before any input.
 3. Choose one walkthrough from a fresh library session. Inspect each PNG before continuing.
    - **Moving Figures:** Run `scripts/ui play "$s" A Select A shot:example`. Expect a circle at top middle and a triangle at bottom left. Run `scripts/ui play "$s" A shot:down` to move the circle to the center.
    - **Updating Boxes:** Run `scripts/ui play "$s" Down A Select A shot:example`. Expect **3, 7**. Run `scripts/ui play "$s" Right X shot:still` and check that neither input changes the board. Then run `scripts/ui play "$s" A shot:left A shot:right A shot:repeat A shot:equal`. Expect **4, 7 → 4, 6 → 4, 5 → 5, 5**. The two consecutive subtractions on the right must appear as separate steps.
@@ -13,6 +13,12 @@ Use the [Linux prerequisites](../README.md#playtest-on-linux). Launch **only** w
 4. Always run `scripts/ui stop "$s"`, even on failure. Clear a shell trap after stopping with `trap - EXIT`. Check exit status and `session.log`. Captures stay in the private directory. A session expires after 30 minutes.
 
 The default is **1280×960 pixels at scale 2**, approximating the RG477V's 640×480 logical content at 280 dpi. `start small` is a separate 620×400 scale-1 clipping check. Android system insets, touch, physical buttons and latency still require a [handheld check](../README.md#handheld-verification).
+
+## Small preview startup
+
+After `scripts/ui shot "$s"`, run `scripts/ui play "$s" wait:1000 shot:settled` without pressing anything. Both frames should show two complete rows, a right margin and the entire **Select Help** shortcut. Check with desktop keys and `--pad`. To verify the touch target, tap the shortcut in a fresh session and press B to return from **Library help**.
+
+A 620×400 PNG shows the Xvfb display, not necessarily the whole app window. The [session owner](../scripts/ui-session.py) logs window changes in `session.log` and waits for half a second of matching geometry before handoff. Look for `stable: 620x400 at 0,0`. The harness never resizes during play. If either frame clips, save both screenshots and the log. Count that start as a failure even if the next one fits.
 
 ## Actions
 

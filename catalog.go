@@ -7,9 +7,13 @@ import (
 	"fyne.io/fyne/v2"
 )
 
+type controlRef struct {
+	key, text string
+}
+
 type controlRow struct {
 	context string
-	keys    []hint
+	keys    []controlRef
 }
 
 type challenge struct {
@@ -31,7 +35,7 @@ type session interface {
 	canRestart() bool
 	restart(time.Time)
 	playScreen(*view) screen
-	pauseInfo(difficulty int) pauseInfo
+	pauseInfo() pauseInfo
 	resultCard() fyne.CanvasObject
 }
 
@@ -39,14 +43,14 @@ func catalog() []challenge {
 	return []challenge{figuresChallenge(), boxesChallenge()}
 }
 
-func recallControls(cues, compare string, entry ...hint) []controlRow {
+func recallControls(cues, compare string, entry ...controlRef) []controlRow {
 	return []controlRow{
-		{"Menus", []hint{{key: "Up / Down", text: "Choose"}, {key: "A", text: "Confirm"}, {key: "B", text: "Back"}}},
-		{"Setup", []hint{{key: "Left / Right", text: "Level"}, {key: "Select", text: "How to play"}}},
-		{cues, []hint{{key: "A", text: "Step in Practice, the example or replay"}}},
+		{"Menus", []controlRef{{"Up / Down", "Choose"}, {"A", "Confirm"}, {"B", "Back"}}},
+		{"Setup", []controlRef{{"Left / Right", "Level"}, {"Select", "How to play"}}},
+		{cues, []controlRef{{"A", "Step in Practice, the example or replay"}}},
 		{"Recall", entry},
-		{"Review", []hint{{key: "Left / Right", text: compare}}},
-		{"Pause", []hint{{key: "Start", text: "Pause"}, {key: "B", text: "Resume"}}},
+		{"Review", []controlRef{{"Left / Right", compare}}},
+		{"Pause", []controlRef{{"Start", "Pause"}, {"B", "Resume"}}},
 	}
 }
 
@@ -57,7 +61,7 @@ func figuresChallenge() challenge {
 	}
 	return challenge{
 		id: "moving-figures", title: "Moving Figures", category: "SPATIAL MEMORY",
-		goal:           "Follow the hidden shapes.\nPlace them where they land.",
+		goal:           "Track where the shapes land.",
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
 		playDetail:     fmt.Sprintf("Timed · %d boards", boardsPerBlock),
 		practiceDetail: "Self-paced · Unscored",
@@ -69,7 +73,7 @@ func figuresChallenge() challenge {
 			"Place each shape at its final cell, then choose Done.",
 		},
 		controls: recallControls("Moves", "Compare picks",
-			hint{key: "D-pad", text: "Move"}, hint{key: "A", text: "Place"}, hint{key: "B", text: "Undo"}),
+			controlRef{"D-pad", "Move"}, controlRef{"A", "Place"}, controlRef{"B", "Undo"}),
 		example: func() session { return &figures{round: example, recallBoard: recallBoard{phase: walkthrough}} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newFigures(level, practice, now)
@@ -84,7 +88,7 @@ func boxesChallenge() challenge {
 	}
 	return challenge{
 		id: "updating-boxes", title: "Updating Boxes", category: "NUMBER MEMORY",
-		goal:           "Track the hidden numbers.\nEnter each final digit.",
+		goal:           "Keep a running total in each box.",
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
 		playDetail:     fmt.Sprintf("Timed · %d boards", boardsPerBlock),
 		practiceDetail: "Self-paced · Unscored",
@@ -96,8 +100,8 @@ func boxesChallenge() challenge {
 			"Set each final digit, then choose Done. Digits can repeat.",
 		},
 		controls: recallControls("Updates", "Compare answers",
-			hint{key: "Left / Right", text: "Box"}, hint{key: "Up / Down", text: "Digit"},
-			hint{key: "A", text: "Set"}, hint{key: "B", text: "Undo"}),
+			controlRef{"Left / Right", "Box"}, controlRef{"Up / Down", "Digit"},
+			controlRef{"A", "Set digit"}, controlRef{"B", "Undo"}),
 		example: func() session { return &boxes{boxRound: boxExample, recallBoard: recallBoard{phase: walkthrough}} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newBoxes(level, practice, now)

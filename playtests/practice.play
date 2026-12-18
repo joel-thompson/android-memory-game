@@ -1,13 +1,14 @@
 A Down A shot:study
 X shot:noSkip
 A Right B shot:hidden
-A A A A shot:recall
+A A A shot:lastMove A shot:recall
 B shot:noUndo
 Right A shot:reset
 Left shot:cursor
 Start Down B shot:resumedCursor
 B shot:cleared
 Right A A shot:done
+Right shot:ignored
 Start A shot:stillDone
 B shot:undo
 Down A A shot:solution

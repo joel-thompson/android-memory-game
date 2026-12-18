@@ -9,8 +9,7 @@ import (
 )
 
 func (b *boxes) playScreen(v *view) screen {
-	prompt, hints := b.prompt(v)
-	return b.boardScreen(v, b.tiles(v), prompt, hints)
+	return b.boardScreen(v, b.tiles(v), b.prompt(v))
 }
 
 func (b *boxes) resultCard() fyne.CanvasObject {
@@ -73,7 +72,7 @@ func (b *boxes) tiles(v *view) fyne.CanvasObject {
 				mark = correctIcon
 			}
 			status = icon(mark, 22)
-		} else if (b.phase == recall || b.phase == confirm) && b.locked(i) {
+		} else if b.phase == recall && b.locked(i) {
 			status = note("Set")
 		}
 		title := label(b.name(i), 17, soft, true)
@@ -110,62 +109,45 @@ func (b *boxes) tile(v *view, i int, text string, active bool) fyne.CanvasObject
 	return cell
 }
 
-func (b *boxes) prompt(v *view) (fyne.CanvasObject, []hint) {
-	center := container.NewCenter
-	var prompt fyne.CanvasObject
-	var hints []hint
-	next := ""
+func (b *boxes) prompt(v *view) boardPrompt {
 	switch b.phase {
-	case recall, confirm:
-		detail := "Choose each final digit."
-		if b.phase == confirm {
-			next, detail = "Done", "Ready to check?"
+	case recall:
+		var p boardPrompt
+		if b.guesses[b.cursor] == blank {
+			p.cue = container.NewCenter(heading("Your answers"))
+		} else {
+			p.primary = "Set digit"
 		}
-		prompt = column(12, center(heading("Your answers")), center(note(detail)))
-		set := hint{key: "A", text: "Set", alternate: "Done", reserved: b.guesses[b.cursor] == blank}
-		if b.phase == confirm {
-			set = hint{key: "A", text: "Done", alternate: "Set"}
+		if b.entered > 0 {
+			p.back = "Undo"
 		}
-		hints = []hint{{key: "Left / Right", text: "Box", reserved: b.count-b.entered < 2},
-			{key: "Up / Down", text: "Digit", reserved: b.phase == confirm},
-			set, {key: "B", text: "Undo", reserved: b.entered == 0}}
+		return p
+	case confirm:
+		return boardPrompt{primary: "Done", back: "Undo"}
 	case reveal:
 		viewing := "Solution"
 		if b.showGuesses {
 			viewing = "Your answers"
 		}
 		hits, _ := b.score()
-		prompt = column(14, v.selector(viewing, true, true),
-			center(heading(fmt.Sprintf("%d / %d correct", hits, b.count))),
+		review := column(14, v.selector(viewing, true, true),
+			container.NewCenter(heading(fmt.Sprintf("%d / %d correct", hits, b.count))),
 			v.choices(b.choice, b.nextButton(), "Show updates"))
+		return boardPrompt{cue: review}
 	default:
-		prompt = b.updatePrompt()
-		next, hints = b.stepButtons(b.updates, "Next update", "Enter answers")
+		return b.stepPrompt(b.updatePrompt(), b.updates, "Next update", "Enter answers")
 	}
-	return v.boardPrompt(prompt, next), hints
 }
 
 func (b *boxes) updatePrompt() fyne.CanvasObject {
-	center := container.NewCenter
-	if b.phase == memorize && !b.practice {
-		return studyPrompt(b.secondsLeft, "Updates start automatically.")
-	}
 	if b.turn == 0 {
-		title, detail := "Memorize", "Remember each digit."
-		if b.phase == walkthrough || b.phase == replay {
-			title, detail = "Starting digits", "Watch one box change."
-		}
-		return column(10, center(icon(eyeIcon, 44)), center(heading(title)), center(note(detail)))
+		return b.startPrompt(b.secondsLeft)
 	}
-	line := column(12, center(label(fmt.Sprintf("UPDATE %d OF %d", b.turn, b.updates), 14, lilac, true)))
+	line := column(12, container.NewCenter(label(fmt.Sprintf("Update %d / %d", b.turn, b.updates), 16, lilac, true)))
 	if b.phase == walkthrough || b.phase == replay {
 		u := b.path[b.turn-1]
 		before, after := b.after(b.turn-1), b.after(b.turn)
-		line.Add(center(heading(b.name(u.box) + " box")))
-		line.Add(center(heading(fmt.Sprintf("%d %s 1 = %d", before[u.box], u.sign(), after[u.box]))))
-	} else {
-		line.Add(center(heading("Keep track")))
-		line.Add(center(note("Change only that box.")))
+		line.Add(container.NewCenter(heading(fmt.Sprintf("%d %s 1 = %d", before[u.box], u.sign(), after[u.box]))))
 	}
 	return line
 }

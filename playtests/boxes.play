@@ -18,7 +18,7 @@ Up Up Up Up Up A shot:set
 B shot:undo
 A Down shot:draft
 Start Down B shot:resumed
-A Up shot:done
+A shot:confirmed Up shot:done
 B Up A shot:edited
 A shot:review
 Right shot:picks

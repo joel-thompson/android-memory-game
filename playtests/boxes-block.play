@@ -25,7 +25,7 @@ A wait:10100 Up A Up A A
 A wait:10100 Up A Up A A
 A Start Down A shot:restart
 wait:10100 Up A Up A A shot:last
-A Start shot:results
+A shot:complete Start shot:results
 Down Select A shot:example
 A A A A shot:equal
 A B shot:restored

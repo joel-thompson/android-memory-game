@@ -13,7 +13,7 @@ Start Select shot:restartLast
 Down A wait:9700 A A A shot:last
 Start shot:reviewPause
 B shot:checked
-A Start shot:results
+A shot:complete Start shot:results
 Select shot:help
 A A B shot:early
 B shot:restored

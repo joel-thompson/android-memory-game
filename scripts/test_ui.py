@@ -27,6 +27,80 @@ evidence = runpy.run_path(str(SCRIPTS / 'ui-evidence.py'))
 HEADER = 'handheld-v1 desktop 620x400 1 silent'
 
 
+class WindowStartup(unittest.TestCase):
+    small = (0, 0, 620, 400)
+    large = (0, 0, 640, 480)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(tmp.name)
+        self.app = Mock(pid=123)
+        self.app.poll.return_value = None
+        self.now = 0
+        self.reads = []
+        self.resizes = []
+
+    def prepare(self, *samples, on_wait=None):
+        # Replay X observations on a fake clock, repeating the final geometry.
+        observations = iter(samples)
+
+        def xdo(cmd, **kwargs):
+            if cmd[1] == 'search':
+                return Mock(stdout='42\n')
+            if cmd[1] == 'getwindowgeometry':
+                x, y, width, height = next(observations, samples[-1])
+                self.reads.append(self.now)
+                return Mock(stdout=f'WINDOW=42\nX={x}\nY={y}\nWIDTH={width}\nHEIGHT={height}\nSCREEN=0\n')
+            if 'windowsize' in cmd:
+                self.resizes.append(cmd[1:])
+            return Mock()
+
+        def sleep(delay):
+            self.now += delay
+            self.assertLess(self.now, 30, 'launcher would have given up')
+            if on_wait:
+                on_wait()
+
+        prepare = owner['prepare_window']
+        clock = Mock(monotonic=lambda: self.now, sleep=sleep)
+        with (patch.dict(prepare.__globals__, time=clock), patch('subprocess.run', side_effect=xdo),
+              redirect_stdout(StringIO())):
+            prepare(self.app, '620x400')
+
+    def test_late_resize_restarts_settling(self):
+        self.prepare(self.large, self.small, self.small, self.large, self.small)
+        request = ['windowmove', '42', '0', '0', 'windowsize', '42', '620', '400']
+        self.assertEqual(self.resizes, [request, request])
+        self.assertGreaterEqual(self.reads[-1] - self.reads[4], .5)
+        self.assertEqual(Path('window').read_text(), '42')
+
+    def test_stable_window_needs_no_resize(self):
+        self.prepare(self.small)
+        self.assertEqual(self.resizes, [])
+        self.assertGreaterEqual(self.reads[-1] - self.reads[0], .5)
+        self.assertEqual(Path('window').read_text(), '42')
+
+    def test_offset_window_times_out_with_geometry(self):
+        with self.assertRaisesRegex(RuntimeError, r'requested 620x400 at 0,0.*observed 620x400 at 5,0'):
+            self.prepare((5, 0, 620, 400))
+        self.assertGreater(len(self.reads), 1)
+        self.assertFalse(Path('window').exists())
+
+    def test_cancel_while_settling(self):
+        with self.assertRaisesRegex(RuntimeError, 'startup cancelled'):
+            self.prepare(self.small, on_wait=Path('stop').touch)
+        self.assertFalse(Path('window').exists())
+
+    def test_app_exit_while_settling(self):
+        self.app.poll.side_effect = lambda: 1 if self.now else None
+        self.app.returncode = 1
+        with self.assertRaisesRegex(RuntimeError, 'app exited early'):
+            self.prepare(self.small)
+        self.assertFalse(Path('window').exists())
+
+
 class Capture(unittest.TestCase):
     def setUp(self):
         self.path = Path('/tmp') / ('fyne-ui.' + secrets.token_hex(4))  # noqa: S108

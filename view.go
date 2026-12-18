@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"strings"
+	"image"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -20,24 +20,28 @@ type view struct {
 
 	content, frame *fyne.Container
 	targets        map[action][]*target
-	coverID        string
-	cover          *canvas.Image
+	covers         map[string]image.Image
 }
 
 type screen struct {
-	title, status string
-	body          fyne.CanvasObject
-	hints         []hint
+	title string
+	body  fyne.CanvasObject
+
+	// Opt in only to context and actions the body doesn't already show.
+	status    string
+	shortcuts []shortcut
 }
 
 type pauseInfo struct {
-	status, note, restart, leave, warning string
+	status, restart, leave, warning string
 }
 
 func newView() *view {
 	v := &view{
-		model: model{catalog: catalog()}, held: make(map[string]bool),
-		frame: container.NewStack(),
+		model:  model{catalog: catalog()},
+		held:   make(map[string]bool),
+		frame:  container.NewStack(),
+		covers: make(map[string]image.Image),
 	}
 	v.content = container.NewStack(canvas.NewVerticalGradient(dusk, night), v.frame)
 	v.refresh()
@@ -47,8 +51,11 @@ func newView() *view {
 func (v *view) refresh() {
 	v.targets = make(map[action][]*target)
 	s := v.screen()
-	header := row(11, icon(brand, 30), label(s.title, 22, ink, true), layout.NewSpacer(), badge(s.status))
-	body := container.NewBorder(header, v.legend(s.hints), nil, nil, inset(0, 11, s.body))
+	header := row(11, icon(brand, 30), label(s.title, 22, ink, true), layout.NewSpacer())
+	if s.status != "" {
+		header.Add(badge(s.status))
+	}
+	body := container.NewBorder(header, v.legend(s.shortcuts), nil, nil, inset(0, 11, s.body))
 	v.frame.RemoveAll()
 	v.frame.Add(inset(17, 14, body))
 	canvas.Refresh(v.frame)
@@ -58,6 +65,8 @@ func (v *view) screen() screen {
 	m := &v.model
 	c := m.current()
 	switch m.page {
+	case library:
+		return v.libraryScreen()
 	case playing:
 		return m.active.playScreen(v)
 	case libraryHelp:
@@ -67,12 +76,9 @@ func (v *view) screen() screen {
 	case controls:
 		return controlGuide(c)
 	case paused:
-		p := m.active.pauseInfo(m.difficulty)
+		p := m.active.pauseInfo()
 		center := container.NewCenter
 		body := column(9, center(row(8, icon(pauseIcon, 28), heading("Game paused"))))
-		if p.note != "" {
-			body.Add(center(note(p.note)))
-		}
 		labels := []string{"Resume"}
 		if p.restart != "" {
 			labels = append(labels, p.restart)
@@ -81,73 +87,74 @@ func (v *view) screen() screen {
 		if p.warning != "" {
 			body.Add(center(label(p.warning, 16, peach, true)))
 		}
-		return screen{c.title, p.status, surface(center(body)), []hint{{key: "B", text: "Resume"}}}
+		return screen{title: c.title, body: surface(center(body)), status: p.status}
 	case results:
 		body := container.NewGridWithColumns(2, container.NewCenter(m.active.resultCard()),
 			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "Return to library"))))
-		return screen{c.title, fmt.Sprintf("Level %d", m.difficulty+1), surface(body), menuHints()}
+		return screen{title: c.title, body: surface(body), status: fmt.Sprintf("Level %d", m.difficulty+1),
+			shortcuts: []shortcut{{"Select", "Help"}}}
 	}
-	return v.preview(c)
+	return v.setup(c)
 }
 
-func menuHints() []hint {
-	return []hint{{key: "B", text: "Library"}, {key: "Select", text: "Help"}}
-}
-
-func (v *view) preview(c challenge) screen {
+func (v *view) libraryScreen() screen {
 	m := &v.model
-	s := screen{title: "Memory Game", status: "Challenge library"}
-	details := column(8, column(3, label(c.category, 14, lilac, true), label(c.title, 31, ink, true)), layout.NewSpacer())
-	if m.page == library {
-		lines := column(2)
-		for _, line := range strings.Split(c.goal, "\n") {
-			lines.Add(note(line))
-		}
-		details.Add(lines)
-		details.Add(layout.NewSpacer())
-		details.Add(row(8, icon(clockIcon, 18), label(c.length, 15, soft, true)))
-		details.Add(layout.NewSpacer())
-		details.Add(v.button("Open challenge", "", true, action{key: "A"}))
-		if m.selected > 0 {
-			s.hints = append(s.hints, hint{key: "Up", text: "Previous game"})
-		}
-		if m.selected+1 < len(m.catalog) {
-			s.hints = append(s.hints, hint{key: "Down", text: "Next game", alternate: "Previous game"})
-		}
-		if len(m.catalog) > 1 {
-			s.status = fmt.Sprintf("Challenge %d / %d", m.selected+1, len(m.catalog))
-		}
-		s.hints = append(s.hints, hint{key: "A", text: "Open"}, hint{key: "Select", text: "Help"})
-	} else {
-		s.status = "Choose a mode"
-		count := len(c.levels)
-		level := fmt.Sprintf("Level %d of %d", m.difficulty+1, count)
-		details.Add(column(4, v.selector(level, m.difficulty > 0, m.difficulty+1 < count), container.NewCenter(note(c.levels[m.difficulty]))))
-		details.Add(layout.NewSpacer())
-		details.Add(v.button("Play", c.playDetail, m.choice == 0, action{"Choice", 0}))
-		details.Add(v.button("Practice", c.practiceDetail, m.choice == 1, action{"Choice", 1}))
-		s.hints = menuHints()
+	// Three slots between the header and footer keep each row about a
+	// fifth of the screen tall, even when the library isn't full.
+	const slots = 3
+	list := container.NewGridWithRows(slots)
+	first := max(0, min(m.selected-slots/2, len(m.catalog)-slots))
+	for i := first; i < min(first+slots, len(m.catalog)); i++ {
+		list.Add(inset(0, 8, v.libraryRow(i)))
 	}
-	// Give both pages the same title origin and the same space for the cover.
+
+	return screen{title: "Memory Game", body: list, shortcuts: []shortcut{{"Select", "Help"}}}
+}
+
+func (v *view) libraryRow(i int) *target {
+	c := v.model.catalog[i]
+	art := v.coverArt(c)
+	art.SetMinSize(fyne.NewSize(80, 1))
+	thumbnail := container.NewStack(box(dusk, 10), art)
+	title := column(3, label(c.title, 22, ink, true), note(c.goal))
+	category := label(c.category, 14, lilac, true)
+	category.Alignment = fyne.TextAlignTrailing
+	details := column(6, category, row(6, icon(clockIcon, 16), label(c.length, 14, soft, true)))
+	line := row(16, thumbnail, container.NewCenter(title), layout.NewSpacer(), container.NewCenter(details))
+	card := container.NewStack(tileBase(i == v.model.selected), inset(12, 8, line))
+	return v.target(action{"Choice", i}, card)
+}
+
+func (v *view) setup(c challenge) screen {
+	m := &v.model
+	count := len(c.levels)
+	level := fmt.Sprintf("Level %d of %d", m.difficulty+1, count)
+	details := column(8,
+		column(3, label(c.category, 14, lilac, true), label(c.title, 31, ink, true)), layout.NewSpacer(),
+		column(4, v.selector(level, m.difficulty > 0, m.difficulty+1 < count), container.NewCenter(note(c.levels[m.difficulty]))),
+		layout.NewSpacer(),
+		v.button("Play", c.playDetail, m.choice == 0, action{"Choice", 0}),
+		v.button("Practice", c.practiceDetail, m.choice == 1, action{"Choice", 1}))
 	detailArea := box(panel, 0)
 	detailArea.SetMinSize(fyne.NewSize(264, 236))
 	copyArea := container.NewStack(detailArea, details)
-	s.body = surface(inset(15, 10, container.NewBorder(nil, nil, nil, inset(11, 0, container.NewCenter(copyArea)), v.coverArt(c))))
-	return s
+	cover := v.coverArt(c)
+	cover.SetMinSize(fyne.NewSquareSize(150))
+	body := surface(inset(15, 10, container.NewBorder(nil, nil, nil, inset(11, 0, container.NewCenter(copyArea)), cover)))
+	return screen{title: "Memory Game", body: body, shortcuts: []shortcut{{"B", "Library"}, {"Select", "Help"}}}
 }
 
-// Rasterize only the current cover, once. Rebuilding a large SVG on every
-// navigation step stalls the input loop on the 2× display.
+// Share rasterized pixels, not layout sizes, between thumbnails and setup.
+// Rebuilding a large SVG on every press stalls input on the 2× display.
 func (v *view) coverArt(c challenge) *canvas.Image {
-	if v.cover == nil || v.coverID != c.id {
+	if v.covers[c.id] == nil {
 		src := canvas.NewImageFromResource(c.cover)
 		src.Resize(fyne.NewSquareSize(320))
-		v.cover = canvas.NewImageFromImage(src.Image)
-		v.cover.FillMode = canvas.ImageFillContain
-		v.cover.SetMinSize(fyne.NewSquareSize(150))
-		v.coverID = c.id
+		v.covers[c.id] = src.Image
 	}
-	return v.cover
+	art := canvas.NewImageFromImage(v.covers[c.id])
+	art.FillMode = canvas.ImageFillContain
+	return art
 }
 
 func (v *view) selector(text string, left, right bool) *fyne.Container {
@@ -164,19 +171,19 @@ func (v *view) selector(text string, left, right bool) *fyne.Container {
 }
 
 func guide(title, status string, body fyne.CanvasObject) screen {
-	return screen{title, status, surface(container.NewCenter(body)), []hint{{key: "B", text: "Back"}}}
+	return screen{title: title, body: surface(container.NewCenter(body)), status: status, shortcuts: []shortcut{{"B", "Back"}}}
 }
 
 func libraryGuide(multiple bool) screen {
 	center := container.NewCenter
 	open := column(6, center(heading("Open a challenge")))
 	if multiple {
-		open.Add(center(note("Use Up and Down to browse the library.")))
+		open.Add(center(note("Use Up and Down to highlight a game.")))
 	}
-	open.Add(center(note("In the library, press A to see levels and modes.")))
+	open.Add(center(note("Press A or tap a game to see levels and modes.")))
 	rules := column(6, center(heading("Find the rules")),
 		center(note("Open a challenge, then press Select for its rules.")))
-	return guide("Library help", "Memory Game", column(28, open, rules))
+	return guide("Library help", "", column(28, open, rules))
 }
 
 func (v *view) help(c challenge) screen {
@@ -199,8 +206,8 @@ func controlGuide(c challenge) screen {
 	for _, group := range c.controls {
 		names.Add(label(group.context, 16, lilac, true))
 		line := row(18)
-		for _, h := range group.keys {
-			line.Add(h.pair())
+		for _, ref := range group.keys {
+			line.Add(keyPair(ref.key, ref.text))
 		}
 		keys.Add(inset(0, 4, line))
 	}

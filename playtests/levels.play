@@ -9,6 +9,7 @@ A shot:hidden
 A A A A A A shot:recall
 A A shot:square
 A shot:done
+Right shot:stillDone
 A shot:solution
 Right shot:shared
 Down shot:show

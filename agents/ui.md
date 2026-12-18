@@ -8,7 +8,19 @@ Reuse the [menu screens](../view.go) rather than recreating them per challenge. 
 
 Give each game its identity through its pieces, cues and playfield. Draw the cover as a simple, flat illustration of those elements in the collection palette, legible at thumbnail size. Change the playfield layout when the task benefits; a row of digits doesn't need a square grid.
 
-Compare a new challenge with an existing one side by side on both [native profiles](visual-testing.md). Browse between covers, open setup, then compare play, Pause and results. Can you tell the games apart by their artwork and still find the selected action without reading the title?
+Compare a new challenge with an existing one side by side on both [native profiles](visual-testing.md). Keep each library goal to one short line so the thumbnail, title and duration fit together. Move the highlight between rows without shifting their contents, open setup, then compare play, Pause and results. Can you tell the games apart by their artwork and still find the selected action without reading the title?
+
+## Sign the turn, not every mile
+
+**What would the player miss or get wrong without this cue?** Start with the task itself. Add a hint or status only if it helps the player act now, stay oriented or avoid a costly mistake. An empty corner or footer is fine.
+
+- **Show each action once.** Let the focus ring, button label or selector do the work. Put routine navigation and confirmation in Help, not beside every choice. In the library, the rows show what can be opened; **Select Help** is the only shortcut worth advertising.
+- **Show exceptions where they matter.** For example, B means **Undo** during recall rather than Back. Keep the countdown near the board and the score-loss warning beside the exit choice. Don't make the player read instructions during a timed cue.
+- **Give status one job.** Prefer one short piece of context, such as **Practice** or **Board 3 / 10**. Leave setup details in setup or Pause. Don't restate what the body already shows.
+
+Start a `screen` with just `title` and `body`. The default is no status and no footer. Aim for one short `status` at most and zero to two `shortcuts`. Treat that as a design review question, not a reason to silently drop a control. In a [board prompt](../recall_view.go), use `cue` for what to watch, `primary` for the single A button and `back` only for a distinct B action like Undo.
+
+Review a screenshot at handheld size. Can you tell at a glance what to do or watch? Try removing the least useful cue before shrinking anything. If a shortcut is the only touch control for an action, keep it or provide a direct target first. Check both controller and touch paths.
 
 ## Layout and controls
 
@@ -24,11 +36,13 @@ Start with [shared primitives](../primitives.go) for typography, spacing, panels
 
 **Changing content must stay aligned.** Give the changing value a stable position and reserve enough space for every variant. Never let a different digit, plural ending, label or focus state shift neighboring text or controls. For example, center the study countdown as a single monospaced digit without a unit. Compare the positions and sizes at **every** transition (including 2 → 1) in [view tests](../view_test.go) and on both native profiles.
 
-Draw the mint focus ring inside the shared button rather than adding a marker beside the text. Fyne box layouts collapse hidden children; use `hint.reserved` for a missing shortcut without a tap target and `hint.alternate` to reserve the larger of two captions, such as Place and Done.
+Draw the mint focus ring inside the shared button rather than adding a marker beside the text. Anchor persistent shortcuts at the right end of the footer so contextual actions can appear to their left without shifting them. Check Pause before and after Undo appears.
 
-[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The Moving Figures cover uses the pieces, a single move arrow and dots instead of perspective or decoration. Reuse the rasterized library cover across menu actions; rendering it on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
+[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The Moving Figures cover uses the pieces, a single move arrow and dots instead of perspective or decoration. Share the rasterized cover pixels by challenge ID between the list and setup, with separate image sizes. Rendering the SVG on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
 
-Keep routine directions in Help and use the footer for contextual actions. Make each advertised button shortcut tappable. A main button and footer can share an action: register both targets for the current frame, then invalidate both on redraw. Test both orders with Open and Done so neither target disables the other or acts on the next screen. Keep button references on **Controls**, separate from actionable choices like **Try example**. Group the diagrams by context and use `hint.pair()` without a tap target. Check that the rules never show the same button as both a gameplay instruction and a shortcut. Check `v.content.MinSize()` against the small window’s 612 × 392 inner area in [view tests](../view_test.go). An oversized legend can widen the native window and clip even the next page.
+Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Set digit → Done: the old button must never submit the board.
+
+Keep button references on **Controls**, separate from actionable choices like **Try example**. Group `controlRef` diagrams by context and draw them with `keyPair` without a tap target. Check that the rules never show the same button as both a gameplay instruction and a shortcut. Check `v.content.MinSize()` against the small window’s 612 × 392 inner area in [view tests](../view_test.go). An oversized legend can widen the native window and clip even the next page.
 
 Check the default and small [native profiles](visual-testing.md). On Android the [tap patch](../android/tap.patch) removes Fyne 2.8.3's −8 logical-unit offset before hit testing. Correcting coordinates inside a tap callback is too late if another widget already won. Test a visible row boundary and the footer on the handheld after driver changes.
 

@@ -9,7 +9,7 @@ wait:780 press:Right A B Select shot:hidden
 wait:6000 shot:recall
 release:Right Right shot:fresh
 A shot:second
-A B shot:undo
+A shot:done B shot:undo
 A A shot:review
 Right shot:picks
 Down A shot:replay

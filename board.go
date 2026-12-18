@@ -132,17 +132,31 @@ func (m *model) menuSize() int {
 	return 2
 }
 
-func (m *model) menu(a action, now time.Time) outcome {
-	if m.page == library {
-		if a.key == "A" {
-			m.page, m.choice = options, 0
-			return changed
+func (m *model) browse(a action) outcome {
+	previous := m.selected
+	switch a.key {
+	case "Choice":
+		if a.index < 0 || a.index >= len(m.catalog) {
+			return ignored
 		}
+		m.selected = a.index
+		fallthrough
+	case "A":
+		m.page, m.choice = options, 0
+	default:
 		if choose(&m.selected, a.key, len(m.catalog)) == ignored {
 			return ignored
 		}
+	}
+	if m.selected != previous {
 		m.difficulty = 0
-		return changed
+	}
+	return changed
+}
+
+func (m *model) menu(a action, now time.Time) outcome {
+	if m.page == library {
+		return m.browse(a)
 	}
 	if m.page == options {
 		switch a.key {

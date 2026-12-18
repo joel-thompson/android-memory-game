@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"slices"
 	"testing"
 	"time"
@@ -29,6 +30,12 @@ func checkScreen(t *testing.T, v *view, want ...string) map[string]bool {
 	if min := v.content.MinSize(); min.Width > 612 || min.Height > 392 {
 		t.Errorf("page %d needs %v inside a 620 × 400 window", v.model.page, min)
 	}
+	// A footer shortcut must not repeat a button in the body.
+	for a, targets := range v.targets {
+		if len(targets) > 1 {
+			t.Errorf("page %d shows %v in %d places", v.model.page, a, len(targets))
+		}
+	}
 	seen := make(map[string]bool)
 	for _, obj := range test.LaidOutObjects(v.content) {
 		if label, ok := obj.(*canvas.Text); ok {
@@ -43,6 +50,15 @@ func checkScreen(t *testing.T, v *view, want ...string) map[string]bool {
 	return seen
 }
 
+func checkAbsent(t *testing.T, seen map[string]bool, labels ...string) {
+	t.Helper()
+	for _, label := range labels {
+		if seen[label] {
+			t.Errorf("unexpected label %q", label)
+		}
+	}
+}
+
 func (v *view) onlyTarget(t *testing.T, a action) *target {
 	t.Helper()
 	if len(v.targets[a]) != 1 {
@@ -51,12 +67,91 @@ func (v *view) onlyTarget(t *testing.T, a action) *target {
 	return v.targets[a][0]
 }
 
+func hasCover(objects []fyne.CanvasObject, cover image.Image) bool {
+	return slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
+		img, ok := obj.(*canvas.Image)
+		return ok && cover != nil && img.Image == cover
+	})
+}
+
+func TestLibraryRows(t *testing.T) {
+	v := testView(t)
+	w := test.NewTempWindow(t, v.content)
+	for _, size := range []fyne.Size{fyne.NewSize(640, 480), fyne.NewSize(620, 400)} {
+		w.Resize(size)
+		for _, key := range []string{"Down", "Up"} {
+			seen := checkScreen(t, v, "Memory Game", "Moving Figures", "Updating Boxes", "Select", "Help")
+			checkAbsent(t, seen, "Challenge 1 / 2", "Challenge 2 / 2", "Next game", "Previous game", "A", "Open")
+			v.onlyTarget(t, action{key: "Select"})
+			if len(v.targets) != len(v.model.catalog)+1 {
+				t.Error("only the game rows and Help should be tappable")
+			}
+			var bottom float32
+			for i, c := range v.model.catalog {
+				row := v.onlyTarget(t, action{"Choice", i})
+				y := fyne.CurrentApp().Driver().AbsolutePositionForObject(row).Y
+				h := row.Size().Height
+				if y < bottom || h < 0.18*size.Height || h > 0.22*size.Height {
+					t.Errorf("%s at %v: row y=%v, height=%v, previous bottom=%v", c.title, size, y, h, bottom)
+				}
+				bottom = y + h
+				objects := test.LaidOutObjects(row.content)
+				if !hasCover(objects, v.covers[c.id]) {
+					t.Errorf("%s missing its thumbnail", c.title)
+				}
+				focused := slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
+					r, ok := obj.(*canvas.Rectangle)
+					return ok && r.StrokeColor == mint
+				})
+				if focused != (i == v.model.selected) {
+					t.Errorf("%s: focused=%v, selection=%d", c.title, focused, v.model.selected)
+				}
+			}
+			v.act(action{key: key})
+		}
+	}
+}
+
+func TestLibraryScroll(t *testing.T) {
+	v := testView(t)
+	third, fourth := figuresChallenge(), boxesChallenge()
+	third.id, third.title = "third", "Tracking Hidden Shapes"
+	fourth.id, fourth.title = "fourth", "Fourth game"
+	v.model.catalog = append(v.model.catalog, third, fourth)
+	v.refresh()
+	for range 3 {
+		v.act(action{key: "Down"})
+	}
+	seen := checkScreen(t, v, "Updating Boxes", third.title, fourth.title, "Help")
+	if seen["Moving Figures"] || v.targets[action{"Choice", 0}] != nil {
+		t.Fatal("offscreen row still visible or tappable")
+	}
+	test.Tap(v.onlyTarget(t, action{"Choice", 1})) // First visible row, second game.
+	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
+}
+
+func TestLibraryRowTap(t *testing.T) {
+	v := testView(t)
+	first := v.onlyTarget(t, action{"Choice", 0})
+	test.Tap(v.onlyTarget(t, action{"Choice", 1}))
+	test.Tap(first) // A stale row must not activate Play in setup.
+	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
+	v.act(action{key: "B"})
+	checkScreen(t, v, "Moving Figures", "Updating Boxes")
+	if v.model.selected != 1 {
+		t.Fatal("returning to the library lost the tapped selection")
+	}
+	test.Tap(v.onlyTarget(t, action{"Choice", 0}))
+	checkScreen(t, v, "Moving Figures", "Level 1 of 5")
+}
+
 func TestHelpByPage(t *testing.T) {
 	v := testView(t)
 	key := func(k string) { v.act(action{key: k}) }
 	key("Select")
-	seen := checkScreen(t, v, "Library help", "Memory Game", "Open a challenge", "Find the rules", "Back")
-	if len(v.targets) != 1 || seen["Try example"] || seen["Controls"] || seen[v.model.current().title] || !seen["Use Up and Down to browse the library."] {
+	seen := checkScreen(t, v, "Library help", "Open a challenge", "Find the rules", "Back",
+		"Use Up and Down to highlight a game.", "Press A or tap a game to see levels and modes.")
+	if len(v.targets) != 1 || seen["Try example"] || seen["Controls"] || seen[v.model.current().title] {
 		t.Fatal("library help shows game actions or unavailable navigation")
 	}
 	test.Tap(v.onlyTarget(t, action{key: "B"}))
@@ -96,7 +191,8 @@ func TestLevelLimits(t *testing.T) {
 	v.act(action{key: "A"})
 	left, right := action{key: "Left"}, action{key: "Right"}
 	v.act(left)
-	checkScreen(t, v, "Level 1 of 5", "Timed · 10 boards", "Self-paced · Unscored")
+	seen := checkScreen(t, v, "Level 1 of 5", "Timed · 10 boards", "Self-paced · Unscored", "Library", "Help")
+	checkAbsent(t, seen, "Choose a mode", "A")
 	if v.targets[left] != nil || v.targets[right] == nil {
 		t.Fatal("wrong arrows enabled at first level")
 	}
@@ -139,13 +235,9 @@ func TestControlPositions(t *testing.T) {
 		}
 	}
 
-	title := v.model.current().title
-	cover := v.cover.Size()
-	origin := fyne.CurrentApp().Driver().AbsolutePositionForObject(v.cover)
-	stable("A", title)
-	if v.cover.Size() != cover || fyne.CurrentApp().Driver().AbsolutePositionForObject(v.cover) != origin {
-		t.Fatal("cover moved between library and setup")
-	}
+	stable("Down", "Moving Figures", "Updating Boxes", "Help")
+	stable("Up", "Moving Figures", "Updating Boxes", "Help")
+	v.act(action{key: "A"})
 	v.act(action{key: "Select"})
 	stable("Down", "Try example", "Controls", "Back")
 	stable("Up", "Try example", "Controls", "Back")
@@ -168,13 +260,13 @@ func TestControlPositions(t *testing.T) {
 	if v.targets[undo] != nil {
 		t.Fatal("empty Undo slot is tappable")
 	}
-	stable("A", "Place", "Pause")
+	stable("A", "Pause")
 	if v.targets[undo] == nil {
 		t.Fatal("missing Undo after placement")
 	}
-	stable("A", "A", "B", "Undo", "Pause")
-	stable("B", "A", "B", "Undo", "Pause")
-	stable("B", "Place", "Pause")
+	stable("A", "B", "Undo", "Pause")
+	stable("B", "B", "Undo", "Pause")
+	stable("B", "Pause")
 	if v.targets[undo] != nil {
 		t.Fatal("Undo still tappable after last placement removed")
 	}
@@ -196,7 +288,8 @@ func TestCountdownAlignment(t *testing.T) {
 		initial := make(map[string]bounds)
 		for _, digit := range []string{"3", "2", "1"} {
 			v.refresh()
-			checkScreen(t, v, "Memorize", digit, "Moves start automatically.")
+			seen := checkScreen(t, v, "Memorize", digit, "Board 1 / 10", "Pause")
+			checkAbsent(t, seen, "Moves start automatically.", "Next move", "A")
 			for _, obj := range test.LaidOutObjects(v.content) {
 				label, ok := obj.(*canvas.Text)
 				if !ok {
@@ -241,9 +334,15 @@ func TestExamplePause(t *testing.T) {
 	try := v.onlyTarget(t, action{"Choice", 0})
 	test.Tap(try)
 	test.Tap(try) // stale Try example must not also take the first step
-	checkScreen(t, v, "Example", "Watch the moves", "Next move", "Help")
+	checkScreen(t, v, "Example", "Starting board", "Next move", "Help")
 	key("A")
-	checkScreen(t, v, "MOVE 1 OF 4", "Circle Down")
+	checkScreen(t, v, "Move 1 / 4")
+	if !slices.ContainsFunc(test.LaidOutObjects(v.content), func(obj fyne.CanvasObject) bool {
+		img, ok := obj.(*canvas.Image)
+		return ok && img.Resource == arrows["Down"]
+	}) {
+		t.Fatal("example missing its first direction cue")
+	}
 	before := *v.model.active.(*figures)
 	key("Start")
 	seen := checkScreen(t, v, "Example", "Resume", "Restart example", "Return to Help")
@@ -259,11 +358,11 @@ func TestExamplePause(t *testing.T) {
 	key("Start")
 	key("Down")
 	key("A")
-	checkScreen(t, v, "Watch the moves")
+	checkScreen(t, v, "Starting board")
 	for range 4 {
 		key("A")
 	}
-	checkScreen(t, v, "MOVE 4 OF 4", "Return to Help")
+	checkAbsent(t, checkScreen(t, v, "Move 4 / 4", "Return to Help"), "Help", "B")
 	last := v.onlyTarget(t, action{key: "A"})
 	test.Tap(last)
 	test.Tap(last) // don't reopen the example
@@ -308,12 +407,13 @@ func TestPauseChoices(t *testing.T) {
 		before := *f
 		key("Start")
 		seen := checkScreen(t, v, "Game paused", "Resume")
+		checkAbsent(t, seen, "B", "Restarting gives you a new board.")
 		if tc.practice {
 			if seen[warning] || seen[exit] || !seen["Return to library"] {
 				t.Fatalf("wrong Practice exit: %v", seen)
 			}
 		} else {
-			checkScreen(t, v, warning, exit, "Level 1    ·    Board 10 / 10")
+			checkScreen(t, v, warning, exit, "Board 10 / 10")
 		}
 		last := 1
 		if tc.restart != "" {
@@ -325,17 +425,17 @@ func TestPauseChoices(t *testing.T) {
 		if v.model.choice != 0 {
 			t.Fatal("Resume not selected on opening Pause")
 		}
-		back := v.onlyTarget(t, action{key: "B"})
+		resume := v.onlyTarget(t, action{"Choice", 0})
 		for range last {
 			key("Down")
 		}
-		test.Tap(back) // stale target
+		test.Tap(resume) // stale target
 		if v.model.page != paused || v.model.choice != last {
-			t.Fatal("stale Back tap")
+			t.Fatal("stale Resume tap")
 		}
-		test.Tap(v.onlyTarget(t, action{key: "B"}))
+		test.Tap(v.onlyTarget(t, action{"Choice", 0}))
 		if v.model.page != playing || v.model.active != f || *f != before {
-			t.Fatalf("Back changed phase %d or its contents: %+v", tc.phase, f)
+			t.Fatalf("Resume changed phase %d or its contents: %+v", tc.phase, f)
 		}
 		key("Start")
 		test.Tap(v.onlyTarget(t, action{"Choice", last}))
@@ -345,50 +445,49 @@ func TestPauseChoices(t *testing.T) {
 	}
 }
 
-func TestAShortcuts(t *testing.T) {
+func TestPlaceAndDone(t *testing.T) {
 	v := testView(t)
-	a := action{key: "A"}
-	// Exercise both the main button and the footer on separate visits.
-	for i := range 2 {
-		open := v.targets[a]
-		if len(open) != 2 {
-			t.Fatalf("expected two Open targets, got %d", len(open))
-		}
-		test.Tap(open[i])
-		checkScreen(t, v, "Choose a mode")
-		test.Tap(open[1-i])
-		if v.model.page != options {
-			t.Fatal("stale Open started play")
-		}
-		v.model.begin(false, startTime)
-		f := v.model.active.(*figures)
-		for !f.deadline().IsZero() {
-			f.advance(f.deadline())
-		}
-		v.refresh()
-		v.act(action{key: "Right"})
-		place := v.onlyTarget(t, a)
-		test.Tap(place)
-		test.Tap(place)
-		if f.phase != recall || f.entered != 1 || f.guesses[0] != 5 {
-			t.Fatal("Place must use the cursor exactly once", f)
-		}
-		test.Tap(v.onlyTarget(t, a))
-		checkScreen(t, v, "All placed", "Done")
-		done := v.targets[a]
-		if f.boards != 0 || len(done) != 2 {
-			t.Fatal("both Done targets required before submission")
-		}
-		test.Tap(done[i])
-		checkScreen(t, v, "Solution")
-		test.Tap(done[1-i])
-		if f.boards != 1 || f.phase != reveal {
-			t.Fatal("Done must submit once without advancing to another board", f)
-		}
-		v.act(action{key: "Start"})
-		v.act(action{key: "Down"})
-		v.act(a)
+	v.model.begin(false, startTime)
+	f := v.model.active.(*figures)
+	for !f.deadline().IsZero() {
+		f.advance(f.deadline())
 	}
+	v.refresh()
+	v.act(action{key: "Right"})
+	a := action{key: "A"}
+	seen := checkScreen(t, v, "Place Circle", "Pause")
+	checkAbsent(t, seen, "A", "Place", "Where did it land?", "Undo")
+	place := v.onlyTarget(t, a)
+	test.Tap(place)
+	test.Tap(place)
+	if f.phase != recall || f.entered != 1 || f.guesses[0] != 5 {
+		t.Fatal("Place must use the cursor exactly once", f)
+	}
+	checkScreen(t, v, "Place Triangle", "Undo")
+	test.Tap(v.onlyTarget(t, a))
+	seen = checkScreen(t, v, "Done", "Undo")
+	checkAbsent(t, seen, "A", "All placed", "Ready to check?")
+	if f.boards != 0 {
+		t.Fatal("placement submitted before Done")
+	}
+	done := v.onlyTarget(t, a)
+	test.Tap(done)
+	test.Tap(done)
+	checkScreen(t, v, "Solution")
+	if f.boards != 1 || f.phase != reveal {
+		t.Fatal("Done must submit once without advancing to another board", f)
+	}
+}
+
+func TestResultsActions(t *testing.T) {
+	v := testView(t)
+	v.model.page = results
+	v.model.active = &figures{round: example, recallBoard: recallBoard{boards: boardsPerBlock, phase: reveal}}
+	v.refresh()
+	seen := checkScreen(t, v, "Level 1", "Block complete", "Play again", "Return to library", "Select", "Help")
+	checkAbsent(t, seen, "A", "B", "Library")
+	v.act(action{key: "B"})
+	checkScreen(t, v, "Moving Figures", "Updating Boxes")
 }
 
 func TestTouchAndController(t *testing.T) {
@@ -400,9 +499,8 @@ func TestTouchAndController(t *testing.T) {
 	if f.phase != memorize || v.timer != nil || v.targets[action{"Cell", 1}] != nil {
 		t.Fatal(f)
 	}
-	if checkScreen(t, v, "Memorize", "Next move")["3"] {
-		t.Fatal("Practice advertised a study deadline")
-	}
+	seen := checkScreen(t, v, "Practice", "Memorize", "Next move")
+	checkAbsent(t, seen, "3", "Remember where", "each shape starts.")
 	key(fyne.KeyRight)
 	for range 5 {
 		key(fyne.KeyA)
@@ -443,7 +541,7 @@ func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	press(fyne.KeyF2)
 	press(fyne.KeyB)
 	press(fyne.KeyA)
-	checkScreen(t, v, "Memorize", "3", "Moves start automatically.")
+	checkScreen(t, v, "Memorize", "3", "Board 1 / 10")
 	old := v.timer
 	if old == nil {
 		t.Fatal("expected timer")
@@ -467,9 +565,7 @@ func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	press(fyne.KeyDown)
 	press(fyne.KeyA)
 	press(fyne.KeyDown)
-	if v.coverID != "updating-boxes" {
-		t.Fatal("library still shows the first cover")
-	}
+	checkScreen(t, v, "Moving Figures", "Updating Boxes", "Help")
 	press(fyne.KeyA)
 	press(fyne.KeyA)
 	b := v.model.active.(*boxes)

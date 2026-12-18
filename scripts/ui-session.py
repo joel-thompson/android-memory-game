@@ -150,28 +150,59 @@ def recorder(info):
 
 
 def prepare_window(app, size):
-    def xdo(*args):
-        return subprocess.run(["xdotool", *args], stdout=subprocess.PIPE, text=True, timeout=3)
+    deadline = time.monotonic() + 20
+    width, height = size.split("x")
+    requested = f"{size} at 0,0"
+    observed = "no visible app window"
 
-    for _ in range(200):
+    def remaining():
         running(app, "app")
         if STOP.exists():
             raise RuntimeError("startup cancelled")
-        windows = xdo("search", "--onlyvisible", "--pid", str(app.pid)).stdout.splitlines()
-        if windows:
-            break
-        time.sleep(.1)
-    else:
-        raise RuntimeError("no app window appeared")
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise RuntimeError(f"window did not settle: requested {requested}, last observed {observed}")
+        return left
+
+    def xdo(command, *args):
+        # A search with no matching window exits nonzero during startup.
+        try:
+            result = subprocess.run(["xdotool", command, *args], stdout=subprocess.PIPE,
+                                    text=True, check=command != "search", timeout=min(3, remaining()))
+        except subprocess.SubprocessError as exc:
+            raise RuntimeError(f"{exc}: requested {requested}, last observed {observed}") from exc
+        return result.stdout.splitlines()
+
+    while not (windows := xdo("search", "--onlyvisible", "--pid", str(app.pid))):
+        time.sleep(min(.1, remaining()))
     window = windows[0]
-    time.sleep(.15)  # Let the initial logical resize finish before applying the clipping size.
-    width, height = size.split("x")
-    xdo("windowmove", window, "0", "0", "windowsize", window, width, height).check_returncode()
-    geometry = xdo("getwindowgeometry", "--shell", window).stdout.splitlines()
-    if f"WIDTH={width}" not in geometry or f"HEIGHT={height}" not in geometry:
-        raise RuntimeError(f"unexpected app geometry: {geometry}")
-    xdo("windowfocus", window).check_returncode()
-    Path("window").write_text(window)
+    xdo("windowfocus", window)
+
+    # Fyne can restore its logical startup size *after* X has reported a match.
+    # Require a fresh half-second of matching samples after every correction.
+    matched_since = None
+    while True:
+        lines = xdo("getwindowgeometry", "--shell", window)
+        try:
+            fields = dict(line.split("=", 1) for line in lines)
+            current = "{WIDTH}x{HEIGHT} at {X},{Y}".format_map(fields)
+        except (KeyError, ValueError) as exc:
+            raise RuntimeError(f"requested {requested}, observed invalid geometry: {lines}") from exc
+        now = time.monotonic()
+        if current != observed:
+            observed = current
+            print(f"{now:.3f} window {window}: {observed} (requested {requested})")
+        if observed != requested:
+            matched_since = None
+            xdo("windowmove", window, "0", "0", "windowsize", window, width, height)
+        elif matched_since is None:
+            matched_since = now
+        elif now - matched_since >= .5:
+            remaining()
+            print(f"{now:.3f} window {window} stable: {observed}")
+            Path("window").write_text(window)
+            return
+        time.sleep(min(.05, remaining()))
 
 
 def watch(app, rec, info):

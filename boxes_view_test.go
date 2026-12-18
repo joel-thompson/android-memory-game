@@ -10,18 +10,16 @@ import (
 
 func TestBoxesLibraryAndHelp(t *testing.T) {
 	v := testView(t)
-	checkScreen(t, v, "Moving Figures", "Next game")
-	browse := v.onlyTarget(t, action{key: "Down"})
-	test.Tap(browse)
-	checkScreen(t, v, "Updating Boxes", "Previous game", "Challenge 2 / 2")
-	cover := v.cover
 	key := func(k string) { v.act(action{key: k}) }
+	key("Down")
+	row := v.onlyTarget(t, action{"Choice", 1})
+	cover := v.covers["updating-boxes"]
 	key("A")
-	test.Tap(browse) // stale library tap
-	if v.cover != cover || v.model.choice != 0 {
-		t.Fatal("cover changed or stale Next game selected Practice")
+	test.Tap(row) // A stale row must not activate Practice in setup.
+	if !hasCover(test.LaidOutObjects(v.content), cover) || v.model.choice != 0 {
+		t.Fatal("cover changed or stale row selected Practice")
 	}
-	checkScreen(t, v, "Level 1 of 4", "Play", "Practice")
+	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
 	for range 3 {
 		key("Right")
 	}
@@ -31,11 +29,11 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	checkScreen(t, v, "Updating Boxes", "How to play", "Try example")
 	key("Down")
 	key("A")
-	checkScreen(t, v, "Controls", "Updates", "Box", "Digit", "Set", "Undo", "Compare answers")
+	checkScreen(t, v, "Controls", "Updates", "Box", "Digit", "Set digit", "Undo", "Compare answers")
 	key("B")
 	key("Up")
 	key("A")
-	checkScreen(t, v, "Starting digits", "3", "7", "Next update")
+	checkScreen(t, v, "Starting board", "3", "7", "Next update")
 	for _, equation := range []string{"3 + 1 = 4", "7 − 1 = 6", "6 − 1 = 5", "4 + 1 = 5"} {
 		key("A")
 		checkScreen(t, v, equation)
@@ -47,13 +45,15 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	for range 7 {
 		key("A")
 	}
-	checkScreen(t, v, "Middle", "Your answers", "Digit")
+	seen := checkScreen(t, v, "Middle", "Your answers", "Practice")
+	checkAbsent(t, seen, "Box", "Digit", "Set digit", "A", "Undo", "Choose each final digit.")
 	key("Start")
 	key("Down")
 	key("Down")
 	key("A")
-	test.Tap(v.onlyTarget(t, action{key: "Up"}))
-	checkScreen(t, v, "Moving Figures", "Next game")
+	key("Up")
+	key("A")
+	checkScreen(t, v, "Moving Figures", "Level 1 of 5", "Play")
 }
 
 func TestBoxesHiddenUpdates(t *testing.T) {
@@ -65,7 +65,8 @@ func TestBoxesHiddenUpdates(t *testing.T) {
 	check := func(want ...string) {
 		t.Helper()
 		v.refresh()
-		checkScreen(t, v, "Left", "Right")
+		seen := checkScreen(t, v, "Left", "Right", "Board 1 / 10", "Pause")
+		checkAbsent(t, seen, "Updates start automatically.", "Keep track", "Change only that box.", "Set digit")
 		var got []string
 		for _, obj := range test.LaidOutObjects(v.content) {
 			if label, ok := obj.(*canvas.Text); ok && label.TextSize == 46 {
@@ -122,7 +123,11 @@ func TestBoxesVisibleEntriesAndReview(t *testing.T) {
 	for range 5 {
 		key("Up")
 	}
-	tap(action{key: "A"})
+	seen := checkScreen(t, v, "Set digit", "Pause")
+	checkAbsent(t, seen, "Box", "Digit", "A", "Undo")
+	set := v.onlyTarget(t, action{key: "A"})
+	test.Tap(set)
+	test.Tap(set)
 	checkScreen(t, v, "Your answers", "Set", "5", "—", "Undo")
 	tap(action{key: "Down"})
 	before := *b
@@ -133,18 +138,18 @@ func TestBoxesVisibleEntriesAndReview(t *testing.T) {
 	if *b != before {
 		t.Fatal("blur lost digit, cursor or undo history")
 	}
-	key("A")
-	checkScreen(t, v, "Your answers", "5", "9", "Done")
+	set = v.onlyTarget(t, action{key: "A"})
+	test.Tap(set)
+	test.Tap(set) // stale Set must not submit
+	seen = checkScreen(t, v, "5", "9", "Done", "Undo")
+	checkAbsent(t, seen, "A", "Set", "Set digit", "Ready to check?")
 	key("B")
 	key("Down")
 	key("A")
 	checkMarks(t, v)
-	done := v.targets[action{key: "A"}]
-	if len(done) != 2 {
-		t.Fatal("missing Done shortcuts")
-	}
-	test.Tap(done[1])
-	test.Tap(done[0])
+	done := v.onlyTarget(t, action{key: "A"})
+	test.Tap(done)
+	test.Tap(done)
 	checkScreen(t, v, "Solution", "1 / 2 correct", "Show updates")
 	checkMarks(t, v, incorrectIcon, correctIcon)
 	key("Right")

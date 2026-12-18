@@ -56,6 +56,24 @@ func TestCatalog(t *testing.T) {
 	}
 }
 
+func TestLibraryChoice(t *testing.T) {
+	m := model{catalog: catalog(), difficulty: 4}
+	for _, i := range []int{-1, len(m.catalog)} {
+		if m.handle(action{"Choice", i}, startTime) != ignored || m.page != library || m.selected != 0 || m.difficulty != 4 {
+			t.Fatalf("accepted invalid game %d", i)
+		}
+	}
+	m.handle(action{"Choice", 0}, startTime)
+	if m.page != options || m.difficulty != 4 {
+		t.Fatal("reopening the selected game lost its level")
+	}
+	m.key("B")
+	m.handle(action{"Choice", 1}, startTime)
+	if m.page != options || m.selected != 1 || m.difficulty != 0 || m.choice != 0 {
+		t.Fatal("tapping another game should open its first level with Play selected")
+	}
+}
+
 func TestLibraryHelp(t *testing.T) {
 	m := model{catalog: catalog(), difficulty: 3}
 	m.selected = 1

@@ -119,7 +119,6 @@ func (v *view) target(a action, obj fyne.CanvasObject) *target {
 		}
 	}
 	t.ExtendBaseWidget(t)
-	// The main button and its footer shortcut can share an action.
 	v.targets[a] = append(v.targets[a], t)
 	return t
 }
@@ -158,51 +157,38 @@ func (v *view) choices(focus int, labels ...string) *fyne.Container {
 	return buttons
 }
 
-type hint struct {
+// Shortcuts are live actions. Controls uses separate, read-only references.
+type shortcut struct {
 	key, text string
-	alternate string // hold enough width for either caption
-	reserved  bool
 }
 
-// Help uses the same symbols as the footer, without binding those actions.
-func (h hint) pair() fyne.CanvasObject {
+func keyPair(key, text string) fyne.CanvasObject {
 	bg, fg := edge, ink
-	switch h.key {
+	switch key {
 	case "A":
 		bg, fg = mint, night
 	case "B":
 		bg, fg = peach, night
 	}
-	var glyph fyne.CanvasObject = label(h.key, 14, fg, true)
-	switch h.key {
-	case "Up", "Down":
-		glyph = icon(arrows[h.key], 17)
+	var glyph fyne.CanvasObject = label(key, 14, fg, true)
+	switch key {
 	case "Up / Down":
 		glyph = row(1, icon(arrows["Up"], 17), icon(arrows["Down"], 17))
 	case "Left / Right":
 		glyph = row(1, icon(arrows["Left"], 17), icon(arrows["Right"], 17))
 	}
-	key := container.NewStack(box(bg, 9), inset(9, 4, glyph))
-	var caption fyne.CanvasObject = label(h.text, 15, soft, true)
-	if h.alternate != "" {
-		caption = container.NewStack(spaceFor(label(h.alternate, 15, soft, true)), caption)
-	}
-	return row(7, key, container.NewCenter(caption))
+	keycap := container.NewStack(box(bg, 9), inset(9, 4, glyph))
+	return row(7, keycap, container.NewCenter(label(text, 15, soft, true)))
 }
 
-func (v *view) legend(hints []hint) *fyne.Container {
-	keys := row(18)
-	for _, h := range hints {
-		pair := h.pair()
-		if h.reserved {
-			keys.Add(spaceFor(pair))
-			continue
-		}
-		switch h.key {
-		case "A", "B", "Start", "Select", "Up", "Down":
-			pair = v.target(action{key: h.key}, pair)
-		}
-		keys.Add(pair)
+func (v *view) legend(shortcuts []shortcut) fyne.CanvasObject {
+	if len(shortcuts) == 0 {
+		return nil
 	}
-	return container.NewCenter(keys)
+	// Grow leftward so adding Undo never moves Pause.
+	keys := row(18, layout.NewSpacer())
+	for _, s := range shortcuts {
+		keys.Add(v.target(action{key: s.key}, keyPair(s.key, s.text)))
+	}
+	return keys
 }
