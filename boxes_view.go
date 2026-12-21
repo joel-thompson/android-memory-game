@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
 )
@@ -81,23 +82,38 @@ func (b *boxes) tiles(v *view) fyne.CanvasObject {
 	return column(0, layout.NewSpacer(), grid, layout.NewSpacer())
 }
 
+// Only the blank face stretches. Keep the usual mint ring for digit entry.
+func boxFace(focused, active bool) fyne.CanvasObject {
+	size := fyne.NewSize(80, 142)
+	if focused {
+		focus := tileBase(true)
+		focus.SetMinSize(size)
+		return focus
+	}
+	face := quietBox
+	if active {
+		face = litBox
+	}
+	art := canvas.NewImageFromImage(face)
+	art.SetMinSize(size)
+	return art
+}
+
 func (b *boxes) tile(v *view, i int, text string, active bool) fyne.CanvasObject {
 	focused := b.phase == recall && i == b.cursor
-	tile := tileBase(focused)
-	tile.SetMinSize(fyne.NewSize(80, 142))
-	color := ink
-	if active {
-		tile.FillColor, tile.StrokeColor, color = lilac, lilac, night
-	}
 	var middle fyne.CanvasObject
 	if text == "" {
 		dot := box(tileEdge, 5)
 		dot.SetMinSize(fyne.NewSquareSize(10))
 		middle = dot
 	} else {
+		color := ink
+		if active {
+			color = night
+		}
 		middle = label(text, 46, color, true)
 	}
-	cell := container.NewStack(tile, container.NewCenter(middle))
+	cell := container.NewStack(boxFace(focused, active), container.NewCenter(middle))
 	if focused {
 		arrow := func(key string) fyne.CanvasObject {
 			return v.target(action{key: key}, inset(0, 10, container.NewCenter(icon(arrows[key], 21))))

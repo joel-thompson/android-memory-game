@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/android-common
 [[ $# == 1 ]] || fail 'Usage: scripts/register-es-de SERIAL'
-dir=${RG477V_APPS_DIR:-/storage/0123-4567/ROMs/androidapps}
-[[ $dir =~ ^/[a-zA-Z0-9_./-]+/androidapps$ ]] || fail 'Set RG477V_APPS_DIR to the mounted Android Apps directory'
+dir=${RG477V_APPS_DIR:-/storage/0123-4567/ROMs/androidgames}
+[[ $dir =~ ^/[a-zA-Z0-9_./-]+/androidgames$ ]] || fail 'Set RG477V_APPS_DIR to the mounted Android Games directory'
 # Pass validated values via stdin; adb shell otherwise re-parses spaces.
 {
   printf "id='%s'\nname='%s'\ndir='%s'\n" "$id" "$name" "$dir"
@@ -16,7 +16,7 @@ fail() { echo "$*" >&2; exit 1; }
 installed=$(pm path "$id")
 case "$installed" in package:*) ;; *) fail "$id is not installed" ;; esac
 [ -d "$dir" ] && [ -r "$dir/systeminfo.txt" ] || fail 'Check the ES-DE ROMs location'
-for file in "$dir"/*.app; do
+for file in "$dir"/*.app "$dir"/*.APP; do
     [ -f "$file" ] || continue
     contents=$(cat "$file")
     if [ "$contents" = "$id" ]; then echo "Verified ES-DE entry: $file"; exit 0; fi

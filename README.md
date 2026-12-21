@@ -102,6 +102,8 @@ Omit `--pad` for desktop keys. For free play run `scripts/ui play "$s"` and ente
 
 Use the [local build and install skill](.agents/skills/build-rg477v/SKILL.md) to set up the toolchain and **your own** signing identity. Then `scripts/build-rg477v 0.1.0 1` (or `scripts/build-rg477v --sound 0.1.0 1`) produces a verified arm64 APK and signed AAB under `bin/`. Choose a fresh, increasing build code. A stock Fyne package does not include the controller, activity and touch fixes. Building never installs. Installation and [ES-DE registration](scripts/register-es-de) are separate, explicit operations.
 
+To register Memory Game under **Android Games** in ES-DE, run `scripts/register-es-de SERIAL` after installation. The shortcut is `ROMs/androidgames/Memory Game.app`. If it's already in Android Apps, move that shortcut rather than creating a duplicate. After adding or moving it, use **Main Menu → Utilities → Rescan ROM Directory** in ES-DE.
+
 ### Handheld verification
 
 On a connected RG477V with a controller-enabled build, record version, OS, display, input source and observed results:

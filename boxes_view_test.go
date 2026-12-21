@@ -13,10 +13,9 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	key := func(k string) { v.act(action{key: k}) }
 	key("Down")
 	row := v.onlyTarget(t, action{"Choice", 1})
-	cover := v.covers[boxesCover.Name()]
 	key("A")
 	test.Tap(row) // A stale row must not activate Practice in setup.
-	if !hasCover(test.LaidOutObjects(v.content), cover) || v.model.choice != 0 {
+	if !hasIcon(test.LaidOutObjects(v.content), boxesCover) || v.model.choice != 0 {
 		t.Fatal("cover changed or stale row selected Practice")
 	}
 	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
@@ -82,16 +81,42 @@ func TestBoxesHiddenUpdates(t *testing.T) {
 	}
 	for _, n := range []string{"3", "2", "1"} {
 		check("3", "7")
+		checkFaces(t, v, "quiet", "quiet")
 		checkScreen(t, v, n, "Memorize")
 		b.advance(b.deadline())
 	}
-	for _, sign := range []string{"+1", "−1", "−1", "+1"} {
-		check(sign)
+	for _, step := range []struct{ sign, left, right string }{
+		{"+1", "lit", "quiet"},
+		{"−1", "quiet", "lit"},
+		{"−1", "quiet", "lit"},
+		{"+1", "lit", "quiet"},
+	} {
+		check(step.sign)
+		checkFaces(t, v, step.left, step.right)
 		b.advance(b.deadline())
 		check()
+		checkFaces(t, v, "quiet", "quiet")
 		b.advance(b.deadline())
 	}
 	check("—", "—")
+}
+
+func checkFaces(t *testing.T, v *view, want ...string) {
+	t.Helper()
+	var got []string
+	for _, obj := range test.LaidOutObjects(v.content) {
+		if img, ok := obj.(*canvas.Image); ok {
+			switch img.Image {
+			case litBox:
+				got = append(got, "lit")
+			case quietBox:
+				got = append(got, "quiet")
+			}
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("box faces %v, want %v", got, want)
+	}
 }
 
 func TestBoxesVisibleEntriesAndReview(t *testing.T) {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"image/color"
 	"slices"
 
@@ -52,8 +53,8 @@ func label(s string, size float32, c color.Color, bold bool) *canvas.Text {
 func heading(s string) *canvas.Text { return label(s, 25, ink, true) }
 func note(s string) *canvas.Text    { return label(s, 16, soft, false) }
 
-func icon(res fyne.Resource, size float32) *canvas.Image {
-	img := canvas.NewImageFromResource(res)
+func icon(pixels image.Image, size float32) *canvas.Image {
+	img := canvas.NewImageFromImage(pixels)
 	img.FillMode = canvas.ImageFillContain
 	img.SetMinSize(fyne.NewSquareSize(size))
 	return img

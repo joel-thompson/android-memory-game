@@ -6,7 +6,7 @@
 
 [Layered Krita source](concepts/library-icons.kra) · [Transparent sheet](concepts/library-icons.png) · [Runtime icons](library/)
 
-The earlier Signal Press poster is a study, not the target. Keep the existing typography, navy background, rounded panels, spacing and controls. See the [UI guide](../agents/ui.md) for layout and focus. The library is the first application of this style; setup covers and live cues still use their original artwork.
+The earlier Signal Press poster is a study, not the target. Keep the existing typography, navy background, rounded panels, spacing and controls. See the [UI guide](../agents/ui.md) for layout and focus. The setup covers and live pieces come from the same painting as the library icons. The [play sheet](concepts/play-icons.png) adds blank number boxes, the eye, results star, answer marks, arrow and pause bars. [Edit the layers in Krita](concepts/play-icons.kra).
 
 ## How to paint a matching icon
 
@@ -26,7 +26,7 @@ Use navy `#1A1837` for the thumbnail ground and `+1`, pale ink `#E6E7FF` for the
 
 ## Export and review
 
-Keep the editable KRA and matching full-size transparent PNG together. Verify the composite before cropping. For the 2000 × 800 sheet, measure from the top left in pixels. Crop the full square **without trimming transparent margins**, then resize in RGBA with Lanczos filtering. Only the four small PNG files in `art/library/` ship with the app.
+Keep the editable KRA and matching full-size transparent PNG together. Verify the composite before cropping. For the 2000 × 800 sheet, measure from the top left in pixels. Crop the full square **without trimming transparent margins**, then resize in RGBA with Lanczos filtering. Only the PNG crops in [library/](library/) and [play/](play/) ship with the app. Keep the [Android allowlist](../scripts/build-rg477v) in sync.
 
 | Output | Source x, y | Square side | Output side at 2× |
 | --- | --- | --- | --- |
@@ -35,6 +35,21 @@ Keep the editable KRA and matching full-size transparent PNG together. Verify th
 | [brand.png](library/brand.png) | 1600, 0 | 400 | 60 |
 | [clock.png](library/clock.png) | 1600, 400 | 400 | 32 |
 
+### Setup and play crops
+
+From the same library sheet, export the two 800 px thumbnail regions at 640 px as `figures-cover` and `boxes-cover`. Use these square crops at source size for Moving Figures: circle (65, 295; 210 px), triangle (290, 56; 220 px), square (525, 525; 210 px). The margins keep the pieces centered in a cell and in a cue.
+
+The 1600 × 800 play sheet has four 400 px columns. Export each cell separately, left to right:
+
+| Row | Column 1 | Column 2 | Column 3 | Column 4 |
+| --- | --- | --- | --- | --- |
+| Top | lit · 320 px | quiet · 320 px | watch · 88 px | star · 88 px |
+| Bottom | correct · 44 px | incorrect · 44 px | right · 130 px | pause · 56 px |
+
+For **lit** and **quiet** only, inset the crop by 4 px on all sides before resizing. Leave digits, signs and dots out of the paint. The game centers them separately and uses the shared mint ring during entry. Rotate the exported right arrow counterclockwise by 90°, 180° and 270° to make up, left and down. Don't rotate the pieces or their highlights.
+
+### Review
+
 - Compare one new asset with this set before painting the rest. Check the actual [native profiles](../agents/visual-testing.md) at 1280 × 960 and 620 × 400. At the smaller size the picture can be only 58 px wide. Can you distinguish the pieces, the arrow and both parts of `+1`?
 - Use the [menu playtest](../playtests/menu.play) to move focus down and back. Neither artwork nor text should move. The ring must remain obvious in greyscale. **Select Help** is the only library shortcut.
-- For future play artwork, show just the information allowed in that phase. Keep hidden destinations hidden, clear the previous cue between identical updates and reserve checks and crosses for scored answers. Remove decoration before shrinking a cue or touch target.
+- During play, show just the information allowed in that phase. Keep hidden destinations hidden, clear the previous cue between identical updates and reserve checks and crosses for scored answers. Remove decoration before shrinking a cue or touch target.

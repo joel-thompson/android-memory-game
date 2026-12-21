@@ -67,17 +67,10 @@ func (v *view) onlyTarget(t *testing.T, a action) *target {
 	return v.targets[a][0]
 }
 
-func hasCover(objects []fyne.CanvasObject, cover image.Image) bool {
+func hasIcon(objects []fyne.CanvasObject, pixels image.Image) bool {
 	return slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
 		img, ok := obj.(*canvas.Image)
-		return ok && cover != nil && img.Image == cover
-	})
-}
-
-func hasIcon(objects []fyne.CanvasObject, resource fyne.Resource) bool {
-	return slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
-		img, ok := obj.(*canvas.Image)
-		return ok && img.Resource == resource
+		return ok && pixels != nil && img.Image == pixels
 	})
 }
 
@@ -89,7 +82,7 @@ func TestLibraryRows(t *testing.T) {
 		for _, key := range []string{"Down", "Up"} {
 			seen := checkScreen(t, v, "Memory Game", "Moving Figures", "Updating Boxes", "Select", "Help")
 			checkAbsent(t, seen, "Challenge 1 / 2", "Challenge 2 / 2", "Next game", "Previous game", "A", "Open")
-			if !hasIcon(test.LaidOutObjects(v.content), libraryLogo) {
+			if !hasIcon(test.LaidOutObjects(v.content), brand) {
 				t.Error("missing the painted library logo")
 			}
 			v.onlyTarget(t, action{key: "Select"})
@@ -109,7 +102,7 @@ func TestLibraryRows(t *testing.T) {
 				if !hasIcon(objects, clockIcon) {
 					t.Errorf("%s missing its duration clock", c.title)
 				}
-				if !hasCover(objects, v.covers[c.thumbnail.Name()]) {
+				if !hasIcon(objects, c.thumbnail) {
 					t.Errorf("%s missing its thumbnail", c.title)
 				}
 				focused := slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
@@ -150,7 +143,7 @@ func TestLibraryRowTap(t *testing.T) {
 	test.Tap(first) // A stale row must not activate Play in setup.
 	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
 	if !hasIcon(test.LaidOutObjects(v.content), brand) {
-		t.Error("setup should keep its original logo")
+		t.Error("setup should use the painted logo")
 	}
 	v.act(action{key: "B"})
 	checkScreen(t, v, "Moving Figures", "Updating Boxes")
@@ -353,10 +346,7 @@ func TestExamplePause(t *testing.T) {
 	checkScreen(t, v, "Example", "Starting board", "Next move", "Help")
 	key("A")
 	checkScreen(t, v, "Move 1 / 4")
-	if !slices.ContainsFunc(test.LaidOutObjects(v.content), func(obj fyne.CanvasObject) bool {
-		img, ok := obj.(*canvas.Image)
-		return ok && img.Resource == arrows["Down"]
-	}) {
+	if !hasIcon(test.LaidOutObjects(v.content), arrows["Down"]) {
 		t.Fatal("example missing its first direction cue")
 	}
 	before := *v.model.active.(*figures)
@@ -609,12 +599,12 @@ func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	}
 }
 
-func checkMarks(t *testing.T, v *view, want ...fyne.Resource) {
+func checkMarks(t *testing.T, v *view, want ...image.Image) {
 	t.Helper()
-	var got []fyne.Resource
+	var got []image.Image
 	for _, obj := range test.LaidOutObjects(v.content) {
-		if img, ok := obj.(*canvas.Image); ok && (img.Resource == correctIcon || img.Resource == incorrectIcon) {
-			got = append(got, img.Resource)
+		if img, ok := obj.(*canvas.Image); ok && (img.Image == correctIcon || img.Image == incorrectIcon) {
+			got = append(got, img.Image)
 		}
 	}
 	if !slices.Equal(got, want) {
@@ -627,7 +617,7 @@ func TestReviewFeedback(t *testing.T) {
 	key := func(k string) { v.act(action{key: k}) }
 	for _, tc := range []struct {
 		guesses          positions
-		circle, triangle fyne.Resource
+		circle, triangle image.Image
 		hits             int
 	}{
 		{positions{4, 5}, incorrectIcon, incorrectIcon, 0},
@@ -684,9 +674,9 @@ func TestGridOnlyDrawsDisclosedPieces(t *testing.T) {
 	f := newFigures(4, true, startTime)
 	// Inspect the board independently of the prompt. No text or font glyphs
 	// are needed to identify a piece, including in the smaller 4 × 4 cells.
-	check := func(want ...fyne.Resource) {
+	check := func(want ...image.Image) {
 		t.Helper()
-		seen := make(map[fyne.Resource]int)
+		seen := make(map[image.Image]int)
 		var visit func(fyne.CanvasObject)
 		visit = func(obj fyne.CanvasObject) {
 			switch o := obj.(type) {
@@ -697,7 +687,7 @@ func TestGridOnlyDrawsDisclosedPieces(t *testing.T) {
 			case *target:
 				visit(o.content)
 			case *canvas.Image:
-				seen[o.Resource]++
+				seen[o.Image]++
 			case *canvas.Text:
 				t.Fatalf("unexpected text on board: %q", o.Text)
 			}
@@ -705,12 +695,12 @@ func TestGridOnlyDrawsDisclosedPieces(t *testing.T) {
 		visit(f.grid(v))
 		for _, resource := range want {
 			if seen[resource] != 1 {
-				t.Fatalf("phase %d: expected one %s", f.phase, resource.Name())
+				t.Fatalf("phase %d: expected one piece %p", f.phase, resource)
 			}
 			delete(seen, resource)
 		}
 		if len(seen) != 0 {
-			t.Fatalf("phase %d: extra artwork %v", f.phase, seen)
+			t.Fatalf("phase %d: %d unexpected images", f.phase, len(seen))
 		}
 	}
 	check(pieces[0].art, pieces[1].art, pieces[2].art)

@@ -38,9 +38,9 @@ Start with [shared primitives](../primitives.go) for typography, spacing, panels
 
 Draw focus inside the shared button’s existing bounds so it never shifts the label. Anchor persistent shortcuts at the right end of the footer so contextual actions can appear to their left without shifting them. Check Pause before and after Undo appears.
 
-[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows.
+[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the smallest shared cell with all three guesses at both native scales. Keep the arrow separate from the piece so the light stays at the upper left in every direction.
 
-Give the library thumbnail and setup cover distinct [resource names](../art.go). [newView](../view.go) caches pixels by resource name, not by game. Reuse the pixels, not the image widget. Rasterizing a large SVG on the first press can stall input on the 2× display. Check the first Down and A as well as repeats in the virtual pad trace.
+Decode [painted crops](../art.go) once before input. Reuse the pixels, not the image widget. Use [contain](https://docs.fyne.io/canvas/image/) for pieces, thumbnails and covers. Stretch only the blank number-box faces; keep digits and signs as live text so a change in box width never distorts them. Check the first Down and A as well as repeats in the virtual pad trace.
 
 Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Set digit → Done: the old button must never submit the board.
 

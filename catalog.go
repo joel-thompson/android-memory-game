@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -18,7 +19,7 @@ type controlRow struct {
 
 type challenge struct {
 	id, title, category, goal, length string
-	cover, thumbnail                  fyne.Resource
+	cover, thumbnail                  image.Image
 	levels                            []string
 	rules                             []string
 	controls                          []controlRow
