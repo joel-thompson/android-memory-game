@@ -13,7 +13,7 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	key := func(k string) { v.act(action{key: k}) }
 	key("Down")
 	row := v.onlyTarget(t, action{"Choice", 1})
-	cover := v.covers["updating-boxes"]
+	cover := v.covers[boxesCover.Name()]
 	key("A")
 	test.Tap(row) // A stale row must not activate Practice in setup.
 	if !hasCover(test.LaidOutObjects(v.content), cover) || v.model.choice != 0 {

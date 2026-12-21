@@ -1,13 +1,32 @@
 package main
 
 import (
+	_ "embed"
 	"fmt"
 
 	"fyne.io/fyne/v2"
 )
 
-// All of the art is resolution-independent. In particular, the tokens and
-// directions don't depend on the system font having a particular glyph.
+// Only the library uses the painted icons. See art/ART_DIRECTION.md for the source crops.
+var (
+	//go:embed art/library/brand.png
+	brandPNG []byte
+	//go:embed art/library/clock.png
+	clockPNG []byte
+	//go:embed art/library/moving-figures.png
+	figuresPNG []byte
+	//go:embed art/library/updating-boxes.png
+	boxesPNG []byte
+)
+
+var (
+	libraryLogo      = fyne.NewStaticResource("brand.png", brandPNG)
+	clockIcon        = fyne.NewStaticResource("clock.png", clockPNG)
+	figuresThumbnail = fyne.NewStaticResource("moving-figures.png", figuresPNG)
+	boxesThumbnail   = fyne.NewStaticResource("updating-boxes.png", boxesPNG)
+)
+
+// Live pieces and directions remain independent of the system font.
 func vector(name string, size int, drawing string) fyne.Resource {
 	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">%s</svg>`, size, size, drawing)
 	return fyne.NewStaticResource(name+".svg", []byte(svg))
@@ -76,7 +95,6 @@ var (
 	correctIcon   = vector("correct", 24, `<path d="M2 13 L5 10 L10 15 L19 4 L22 7 L10 21 Z" fill="#5FF0C5"/>`)
 	incorrectIcon = vector("incorrect", 24, `<path d="M3 6 L6 3 L12 9 L18 3 L21 6 L15 12 L21 18 L18 21 L12 15 L6 21 L3 18 L9 12 Z" fill="#FFB887"/>`)
 	eyeIcon       = lineIcon("watch", "M2 12 Q12 -3 22 12 Q12 27 2 12 Z M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12")
-	clockIcon     = lineIcon("clock", "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 6 V12 L16 15")
 	pauseIcon     = vector("pause", 24, `<rect x="4" y="3" width="6" height="18" rx="2" fill="#B19BFF"/><rect x="14" y="3" width="6" height="18" rx="2" fill="#B19BFF"/>`)
 	starIcon      = vector("star", 24, `<path d="M12 1 L15.5 8 L23 9 L17.5 14.5 L19 22 L12 18.5 L5 22 L6.5 14.5 L1 9 L8.5 8 Z" fill="#FFC36A"/>`)
 )

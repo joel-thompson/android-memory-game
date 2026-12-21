@@ -43,6 +43,11 @@ func newView() *view {
 		frame:  container.NewStack(),
 		covers: make(map[string]image.Image),
 	}
+	// Prepare both sizes before input. Keep the original setup illustrations.
+	for _, c := range v.model.catalog {
+		v.covers[c.cover.Name()] = coverPixels(c.cover, 320)
+		v.covers[c.thumbnail.Name()] = coverPixels(c.thumbnail, 80)
+	}
 	v.content = container.NewStack(canvas.NewVerticalGradient(dusk, night), v.frame)
 	v.refresh()
 	return v
@@ -51,7 +56,11 @@ func newView() *view {
 func (v *view) refresh() {
 	v.targets = make(map[action][]*target)
 	s := v.screen()
-	header := row(11, icon(brand, 30), label(s.title, 22, ink, true), layout.NewSpacer())
+	logo := brand
+	if v.model.page == library {
+		logo = libraryLogo
+	}
+	header := row(11, icon(logo, 30), label(s.title, 22, ink, true), layout.NewSpacer())
 	if s.status != "" {
 		header.Add(badge(s.status))
 	}
@@ -113,7 +122,7 @@ func (v *view) libraryScreen() screen {
 
 func (v *view) libraryRow(i int) *target {
 	c := v.model.catalog[i]
-	art := v.coverArt(c)
+	art := v.coverArt(c.thumbnail)
 	art.SetMinSize(fyne.NewSize(80, 1))
 	thumbnail := container.NewStack(box(dusk, 10), art)
 	title := column(3, label(c.title, 22, ink, true), note(c.goal))
@@ -138,21 +147,20 @@ func (v *view) setup(c challenge) screen {
 	detailArea := box(panel, 0)
 	detailArea.SetMinSize(fyne.NewSize(264, 236))
 	copyArea := container.NewStack(detailArea, details)
-	cover := v.coverArt(c)
+	cover := v.coverArt(c.cover)
 	cover.SetMinSize(fyne.NewSquareSize(150))
 	body := surface(inset(15, 10, container.NewBorder(nil, nil, nil, inset(11, 0, container.NewCenter(copyArea)), cover)))
 	return screen{title: "Memory Game", body: body, shortcuts: []shortcut{{"B", "Library"}, {"Select", "Help"}}}
 }
 
-// Share rasterized pixels, not layout sizes, between thumbnails and setup.
-// Rebuilding a large SVG on every press stalls input on the 2× display.
-func (v *view) coverArt(c challenge) *canvas.Image {
-	if v.covers[c.id] == nil {
-		src := canvas.NewImageFromResource(c.cover)
-		src.Resize(fyne.NewSquareSize(320))
-		v.covers[c.id] = src.Image
-	}
-	art := canvas.NewImageFromImage(v.covers[c.id])
+func coverPixels(res fyne.Resource, size float32) image.Image {
+	src := canvas.NewImageFromResource(res)
+	src.Resize(fyne.NewSquareSize(size))
+	return src.Image
+}
+
+func (v *view) coverArt(res fyne.Resource) *canvas.Image {
+	art := canvas.NewImageFromImage(v.covers[res.Name()])
 	art.FillMode = canvas.ImageFillContain
 	return art
 }

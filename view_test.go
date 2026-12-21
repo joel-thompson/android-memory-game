@@ -74,6 +74,13 @@ func hasCover(objects []fyne.CanvasObject, cover image.Image) bool {
 	})
 }
 
+func hasIcon(objects []fyne.CanvasObject, resource fyne.Resource) bool {
+	return slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
+		img, ok := obj.(*canvas.Image)
+		return ok && img.Resource == resource
+	})
+}
+
 func TestLibraryRows(t *testing.T) {
 	v := testView(t)
 	w := test.NewTempWindow(t, v.content)
@@ -82,6 +89,9 @@ func TestLibraryRows(t *testing.T) {
 		for _, key := range []string{"Down", "Up"} {
 			seen := checkScreen(t, v, "Memory Game", "Moving Figures", "Updating Boxes", "Select", "Help")
 			checkAbsent(t, seen, "Challenge 1 / 2", "Challenge 2 / 2", "Next game", "Previous game", "A", "Open")
+			if !hasIcon(test.LaidOutObjects(v.content), libraryLogo) {
+				t.Error("missing the painted library logo")
+			}
 			v.onlyTarget(t, action{key: "Select"})
 			if len(v.targets) != len(v.model.catalog)+1 {
 				t.Error("only the game rows and Help should be tappable")
@@ -96,7 +106,10 @@ func TestLibraryRows(t *testing.T) {
 				}
 				bottom = y + h
 				objects := test.LaidOutObjects(row.content)
-				if !hasCover(objects, v.covers[c.id]) {
+				if !hasIcon(objects, clockIcon) {
+					t.Errorf("%s missing its duration clock", c.title)
+				}
+				if !hasCover(objects, v.covers[c.thumbnail.Name()]) {
 					t.Errorf("%s missing its thumbnail", c.title)
 				}
 				focused := slices.ContainsFunc(objects, func(obj fyne.CanvasObject) bool {
@@ -136,6 +149,9 @@ func TestLibraryRowTap(t *testing.T) {
 	test.Tap(v.onlyTarget(t, action{"Choice", 1}))
 	test.Tap(first) // A stale row must not activate Play in setup.
 	checkScreen(t, v, "Updating Boxes", "Level 1 of 4", "Play", "Practice")
+	if !hasIcon(test.LaidOutObjects(v.content), brand) {
+		t.Error("setup should keep its original logo")
+	}
 	v.act(action{key: "B"})
 	checkScreen(t, v, "Moving Figures", "Updating Boxes")
 	if v.model.selected != 1 {

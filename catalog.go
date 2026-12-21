@@ -18,7 +18,7 @@ type controlRow struct {
 
 type challenge struct {
 	id, title, category, goal, length string
-	cover                             fyne.Resource
+	cover, thumbnail                  fyne.Resource
 	levels                            []string
 	rules                             []string
 	controls                          []controlRow
@@ -65,7 +65,7 @@ func figuresChallenge() challenge {
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
 		playDetail:     fmt.Sprintf("Timed · %d boards", boardsPerBlock),
 		practiceDetail: "Self-paced · Unscored",
-		cover:          figuresCover, levels: descriptions,
+		cover:          figuresCover, thumbnail: figuresThumbnail, levels: descriptions,
 		rules: []string{
 			"Memorize the starting cells before the shapes disappear.",
 			fmt.Sprintf("In Play, moves start after %d seconds. Practice is untimed.", studyTime/time.Second),
@@ -92,7 +92,7 @@ func boxesChallenge() challenge {
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
 		playDetail:     fmt.Sprintf("Timed · %d boards", boardsPerBlock),
 		practiceDetail: "Self-paced · Unscored",
-		cover:          boxesCover, levels: descriptions,
+		cover:          boxesCover, thumbnail: boxesThumbnail, levels: descriptions,
 		rules: []string{
 			"Remember the digit in each box before it disappears.",
 			fmt.Sprintf("In Play, updates start after %d seconds. Practice is untimed.", boxStudyTime/time.Second),

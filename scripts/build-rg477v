@@ -30,8 +30,9 @@ read -r fv dir < <(go list -m -f '{{.Version}} {{.Dir}}' fyne.io/fyne/v2)
 tmp=$(mktemp -d)
 trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 # Extend this allowlist when adding local packages or embedded assets.
-mkdir "$tmp/app"
+mkdir -p "$tmp/app/art/library"
 cp go.mod go.sum app.id app.name android/Icon.png "$tmp/app/"
+cp art/library/{brand,clock,moving-figures,updating-boxes}.png "$tmp/app/art/library/"
 for file in ./*.go; do
   case "$file" in *_test.go|./virtualpad_linux.go) continue ;; esac
   cp "$file" "$tmp/app/"

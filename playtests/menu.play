@@ -3,6 +3,7 @@ Up Left Right B X Y L2 Start shot:ignored
 Select shot:help
 A Down Select Start shot:inert
 B shot:library
+Down Up shot:roundTrip
 press:Down shot:boxes A wait:550 shot:held
 release:Down Down shot:boxPractice
 B shot:boxReturn

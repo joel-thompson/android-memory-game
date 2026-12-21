@@ -4,9 +4,9 @@ Build widgets separately from app and window startup. A test should be able to c
 
 ## One collection, different games
 
-Reuse the [menu screens](../view.go) rather than recreating them per challenge. Players should recognize setup, Help, Pause and results and know where to look for focus and button hints. For the revamp, follow [Signal Press](../art/ART_DIRECTION.md). The dark palette, rounded panels and mint ring describe the current app, not the target style. Keep typography, focus and controller symbols consistent through play. If a common control needs improving, change the [shared primitive](../primitives.go) for the collection.
+Reuse the [menu screens](../view.go) rather than recreating them per challenge. Players should recognize setup, Help, Pause and results and know where to look for focus and button hints. Keep the dark palette, rounded panels and mint focus ring. Follow the [painted icon guide](../art/ART_DIRECTION.md) for new artwork. Keep typography, focus and controller symbols consistent through play. If a common control needs improving, change the [shared primitive](../primitives.go) for the collection.
 
-Give each game its identity through its pieces, cues and playfield. Draw the cover as a simple, flat illustration of those elements in the collection palette, legible at thumbnail size. Change the playfield layout when the task benefits; a row of digits doesn't need a square grid.
+Give each game its identity through its pieces, cues and playfield. Paint a small library thumbnail from those elements and keep the setup cover separate. An illustration can suggest a move; a live cue must show exactly one move. Change the playfield layout when the task benefits; a row of digits doesn't need a square grid.
 
 Compare a new challenge with an existing one side by side on both [native profiles](visual-testing.md). Keep each library goal to one short line so the thumbnail, title and duration fit together. Move the highlight between rows without shifting their contents, open setup, then compare play, Pause and results. Can you tell the games apart by their artwork and still find the selected action without reading the title?
 
@@ -38,7 +38,9 @@ Start with [shared primitives](../primitives.go) for typography, spacing, panels
 
 Draw focus inside the shared button’s existing bounds so it never shifts the label. Anchor persistent shortcuts at the right end of the footer so contextual actions can appear to their left without shifting them. Check Pause before and after Undo appears.
 
-[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows. The current Moving Figures cover uses the pieces, a single move arrow and dots. Keep any poster-style repetitions off the live board. Share the rasterized cover pixels by challenge ID between the list and setup, with separate image sizes. Rendering the SVG on every press causes noticeable input lag. Check option changes in the virtual pad trace as well as the screen.
+[Moving Figures](../figures_view.go) fits a [fixed-column grid](https://docs.fyne.io/container/grid/) in a square beside the cue panel. Use the actual silhouettes from [art.go](../art.go), not letters or font symbols. Only construct pieces that are safe to show in that phase. Check the artwork at both native scales: specify **both axes** in SVG scale transforms, and use filled paths for bold arrows.
+
+Give the library thumbnail and setup cover distinct [resource names](../art.go). [newView](../view.go) caches pixels by resource name, not by game. Reuse the pixels, not the image widget. Rasterizing a large SVG on the first press can stall input on the 2× display. Check the first Down and A as well as repeats in the virtual pad trace.
 
 Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Set digit → Done: the old button must never submit the board.
 

@@ -1,50 +1,40 @@
-# Signal Press — Memory Game art direction
+# Memory Game art direction — painted game pieces
 
-**Approved direction for the RG477V revamp:** Swiss poster typography, flat geometric forms and a restrained palette. **One focal point per screen.** In the library it’s the selected game. During play it’s the piece, number or action that matters now.
+**Keep the original dark interface. Paint the objects.** The approved reference for new artwork is the library below. The pieces should look like small game tokens you could pick up. The mint ring, not the brightest illustration, tells you which game is selected.
 
-## Reference
+![The two navy library rows, with Moving Figures selected. The logo and both thumbnails use rounded shapes, a little shade and a small highlight.](concepts/library-icons-in-game.png)
 
-![Signal Press library study. The selected title is black on warm paper. A notch joins it to an orange poster made from the three game pieces and a single arrow.](concepts/b-signal-press.png)
+[Layered Krita source](concepts/library-icons.kra) · [Transparent sheet](concepts/library-icons.png) · [Runtime icons](library/)
 
-[Full-size PNG](concepts/b-signal-press.png) · [Layered Krita source](concepts/b-signal-press.kra)
+The earlier Signal Press poster is a study, not the target. Keep the existing typography, navy background, rounded panels, spacing and controls. See the [UI guide](../agents/ui.md) for layout and focus. The library is the first application of this style; setup covers and live cues still use their original artwork.
 
-Treat the poster as an **upper limit on visual density**. The style is approved, not the exact split, footer or number of stripes. Use the [UI guide](../agents/ui.md) for controls and screen content. For example, keep **Select Help** as the library’s only shortcut; don’t copy **A Open** from the study.
+## How to paint a matching icon
 
-## What to carry across
+1. **Start with the game's objects.** Draw front-facing silhouettes with generous gaps. Keep the landmarks that make the game recognizable. Moving Figures has three pieces, one right arrow and five dots on a 3 × 3 grid. Updating Boxes has a lit `+1` tile beside a quiet tile with a dot. Neither picture changes with focus.
+2. **Give the pieces a little depth.** Use opaque fills with smooth, rounded corners. Paint one broad curved patch of a deeper colour toward the lower right and a short, lighter stroke toward the upper left. Follow the form: an arc on the circle, a taper on the triangle, a turn around the square's corner. Keep the centre clear. No glow, bevels, grain, heavy outlines or cast shadows.
+3. **Keep symbols simpler than pieces.** Use round-ended strokes and a clear gap between sign and digit. Leave the arrow, clock, dots and four-point star flat. A highlight must never look like an extra dot, move or digit. Preserve the silhouette and contrast if the detail disappears at small sizes.
+4. **Work in Krita on transparent layers.** Separate silhouettes, lettering, colour patches and accents. The reference uses shaped fills and `b) Basic-5 Size` for rounded strokes. On the 800 px Moving Figures tile the accent strokes are about 17–18 px wide; the arrow shaft is about 38 px. Judge the result against navy at display size, not just enlarged on the canvas.
 
-- **Composition:** Align titles, goals and rules to a common left edge. Use open paper between groups. Try space first, then a thin rule if the groups still run together. Avoid enclosing every item in a card.
-- **Type:** The study uses Inter Bold for titles and Inter Medium for supporting text. At 640 × 480 the game title is about 44 logical units and the goal 16. That jump in scale is for browsing. In play, give the largest type to the cue or answer. Keep changing digits in a fixed space.
-- **Drawing:** Use solid, front-facing circles, triangles and squares, blunt filled arrows and crisp edges. Let the paper cut through the ink. No bevels, glow, gradients, grain or drop shadows.
-- **Focus:** Keep the selected label in ink. A notch or an inset edge can locate it even without colour. Keep the geometry fixed as focus moves. Don’t combine a pointer, outline, tinted panel and badge to say the same thing.
+| Piece | Base | Lower right | Upper left |
+| --- | --- | --- | --- |
+| Circle | `#50E9C3` | `#26CEB3` | `#A4FFE4` |
+| Triangle | `#FFBE61` | `#FF9F53` | `#FFE19C` |
+| Square | `#B39AFF` | `#987DF3` | `#D7C8FF` |
+| Lit box | `#BCA8FF` | `#A28AF7` | `#DED1FF` |
 
-| Colour from the study | Role |
-| --- | --- |
-| Paper `#F5F2E8` | Main background and negative space. Leave some of it empty. |
-| Ink `#121210` | Type, pieces, arrows and essential boundaries. Reverse to paper on ink. |
-| Signal orange `#FF4B17` | One area of emphasis. A broad field can work on a cover; in play, spend it on the current cue **or** focus. Use ink on orange. |
-| Warm grey `#817F76` / `#656459` | Lighter for large unselected titles and supporting shapes; darker for small secondary text on paper. |
+Use navy `#1A1837` for the thumbnail ground and `+1`, pale ink `#E6E7FF` for the arrow and clock, and muted blue `#606697` for empty cells. The quiet box uses `#292C51` with edge `#666EA6` and dot `#8A92CE`. Use the [shared UI colours](../primitives.go) for controls, including mint `#5FF0C5` for focus.
 
-Orange against paper is only about 3:1 contrast. Don’t use it for small text or as the only way to find the cursor, distinguish a sign or judge an answer.
+## Export and review
 
-## Examples: from poster to play
+Keep the editable KRA and matching full-size transparent PNG together. Verify the composite before cropping. For the 2000 × 800 sheet, measure from the top left in pixels. Crop the full square **without trimming transparent margins**, then resize in RGBA with Lanczos filtering. Only the four small PNG files in `art/library/` ship with the app.
 
-**Cover → small mark → live cue.** In the study, repeated silhouettes on the right suggest motion. The small mark beside *Moving Figures* drops all the repetitions. A live cue goes further: one piece and one direction. Never put an echo on a board where it could be counted as another piece or move.
+| Output | Source x, y | Square side | Output side at 2× |
+| --- | --- | --- | --- |
+| [moving-figures.png](library/moving-figures.png) | 0, 0 | 800 | 160 |
+| [updating-boxes.png](library/updating-boxes.png) | 800, 0 | 800 | 160 |
+| [brand.png](library/brand.png) | 1600, 0 | 400 | 60 |
+| [clock.png](library/clock.png) | 1600, 400 | 400 | 32 |
 
-These are examples for the revamp, not additional approved layouts:
-
-| Moment | Signal Press treatment | Leave out |
-| --- | --- | --- |
-| Library, *Moving Figures* selected | Try the circle and one broad arrow on orange. If it needs movement, repeat just the circle’s edge. | Three competing stripe patterns, a second large illustration or a patterned background. |
-| Library, *Updating Boxes* selected | Enlarge the small mark in the study: a solid square with `+1` cut out beside an outlined square with a dot. | Extra digits, an equation or a trail of boxes. |
-| Setup | Give the selected mode the strongest contrast. Keep `Level 3 of 5` and the board description together in smaller type. | A second poster competing with Play and Practice. |
-| Moving Figures, circle moves right while hidden | Keep the grid empty of pieces. Show the circle and one right arrow together beside it. Clear the cue for the gap. | A highlighted destination, a path on the grid or a ghost of the previous piece. |
-| Updating Boxes, two subtractions on the right | Show `−1` in the right box, return both boxes to neutral, then show `−1` on the right again. Keep the sign and digit centred as a pair. | Running totals, a second copy of the sign or a lingering highlight across the gap. |
-| Recall and review | Mark the editable cell with an inset edge. Use **Set** for confirmed digits. After **Done**, use distinct checks and crosses for correctness. | Decorative colour coding that makes a confirmed answer look correct before scoring. |
-
-## Review at handheld size
-
-The reference is 1280 × 960 at 2×. Judge it at 640 × 480, then check the [small 620 × 400 profile](../agents/visual-testing.md). Compare both games, including the 4 × 4 grid and three-box layout.
-
-1. Glance at the screen in greyscale. Can you find the selected action or the live cue without reading the footer?
-2. Step through `3 → 2 → 1`, two identical updates and a change of focus. Only the relevant mark should change. Can you see the gap between updates?
-3. If the screen feels busy, remove echoes, duplicate labels and unnecessary rules before shrinking text, pieces or touch targets.
+- Compare one new asset with this set before painting the rest. Check the actual [native profiles](../agents/visual-testing.md) at 1280 × 960 and 620 × 400. At the smaller size the picture can be only 58 px wide. Can you distinguish the pieces, the arrow and both parts of `+1`?
+- Use the [menu playtest](../playtests/menu.play) to move focus down and back. Neither artwork nor text should move. The ring must remain obvious in greyscale. **Select Help** is the only library shortcut.
+- For future play artwork, show just the information allowed in that phase. Keep hidden destinations hidden, clear the previous cue between identical updates and reserve checks and crosses for scored answers. Remove decoration before shrinking a cue or touch target.
