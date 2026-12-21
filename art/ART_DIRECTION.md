@@ -1,12 +1,25 @@
 # Memory Game art direction — painted game pieces
 
-**Keep the original dark interface. Paint the objects.** The approved reference for new artwork is the library below. The pieces should look like small game tokens you could pick up. The mint ring, not the brightest illustration, tells you which game is selected.
+**Keep the original dark interface. Paint the objects.** Use the library and [gameplay references](#gameplay-references) below as the visual target. The pieces should look like small game tokens you could pick up. The mint ring, not the brightest illustration, tells you which game is selected.
 
 ![The two navy library rows, with Moving Figures selected. The logo and both thumbnails use rounded shapes, a little shade and a small highlight.](concepts/library-icons-in-game.png)
 
 [Layered Krita source](concepts/library-icons.kra) · [Transparent sheet](concepts/library-icons.png) · [Runtime icons](library/)
 
 The earlier Signal Press poster is a study, not the target. Keep the existing typography, navy background, rounded panels, spacing and controls. See the [UI guide](../agents/ui.md) for layout and focus. The setup covers and live pieces come from the same painting as the library icons. The [play sheet](concepts/play-icons.png) adds blank number boxes, the eye, results star, answer marks, arrow and pause bars. [Edit the layers in Krita](concepts/play-icons.kra).
+
+## Gameplay references
+
+These are native 1280 × 960 captures. Open each image at full size to judge the strokes, then use the [painted artwork checks](../playtests/README.md#painted-artwork-checks) to check readability on the smaller profile.
+
+| Moving Figures | Updating Boxes |
+| --- | --- |
+| ![Study: three shaded pieces on a 4 × 4 board, with the eye beside the grid.](concepts/figures-study.png) | ![Timed update: a pale corner highlight and violet lower edge leave the +1 clear.](concepts/boxes-update.png) |
+| ![Replay: the square has moved up one cell. The cue shows the same square beside an upward arrow.](concepts/figures-replay.png) | ![Review: a mint check below the left box and a peach cross below the right show one correct answer.](concepts/boxes-review.png) |
+
+In **Moving Figures**, the same piece must read at cell size and cue size. The arrow changes direction; the highlight stays at the upper left. Replay shows the landing cell, but a hidden move shows only the piece and arrow beside an empty grid.
+
+In **Updating Boxes**, keep the middle of each tile clear for a digit, sign or dot. The lit face identifies a change. Only the mint ring identifies the box being edited. Put answer marks below the boxes so they can't be mistaken for arithmetic.
 
 ## How to paint a matching icon
 

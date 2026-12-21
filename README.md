@@ -2,6 +2,10 @@
 
 A controller-first challenge library for the Anbernic RG477V. Browse with **Up/Down**, press **A** to open [Moving Figures](#moving-figures) or [Updating Boxes](#updating-boxes), then choose a level with **Left/Right**.
 
+| Moving Figures · Memorize the starting cells | Updating Boxes · Add one to the right box |
+| --- | --- |
+| ![A mint circle, orange triangle and purple square on a 4 × 4 board.](art/concepts/figures-study.png) | ![The right box lights up with +1 while the left shows only a dot.](art/concepts/boxes-update.png) |
+
 - **Practice** starts a fresh, unscored board at your level. Press A to step through each hidden move or update.
 - **Play** gives you ten boards at a fixed level. Memorize the starting board during the 3 → 2 → 1 countdown. Cues start automatically, one every 1.5 seconds. Answer at your own pace.
 

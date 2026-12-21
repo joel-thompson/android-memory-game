@@ -38,4 +38,15 @@ Start in the library. Check the screenshots in order and the virtual pad message
 
 **Score checks (Both):** In Level 1 Play, capture study and the four arrows, then work out the two destinations. Tap Done for swapped cells (`zero`) and use A for the next two: submit the circle’s destination twice on a new board (`partial`), then both correct destinations on another (`full`). Check the individual marks against Solution and Your picks, not just the count. Replay without rescoring: pause and resume a move, then B to review or step through to the end.
 
+## Painted artwork checks
+
+Compare the [gameplay references](../art/ART_DIRECTION.md#gameplay-references) with the following checkpoints at **1280 × 960** and **620 × 400**. Compare the artwork and visibility, not the random positions or scores.
+
+- [ ] **Moving Figures** ([levels](levels.play)): At `study`, distinguish the circle, triangle and square by silhouette. Each has a short upper-left highlight and deeper colour at the lower right. At `shared`, all three still fit in one cell without touching or clipping.
+- [ ] **Move cues** ([practice](practice.play)): At `hidden`, the grid is empty and the panel shows exactly one piece and one arrow. At `step`, replay shows the landing cell. Check the arrow direction against the move from `replay`; the piece's lighting must not rotate.
+- [ ] **Number boxes** ([boxes](boxes.play)): At `hidden` and `six`, only one tile lights up. The sign and 1 are distinct, with no old digit beneath them. Other boxes show dots. At `blank`, the mint ring and digit arrows identify the editable box.
+- [ ] **Timed gaps**: In a separate Level 1 Play run for each game, watch two successive cues. Between them the piece and arrow disappear or all boxes return to dots. Even two identical updates must look like two steps. To inspect the transition, use `wait:3900 burst:change:1000` immediately after starting Play.
+- [ ] **Feedback** ([levels](levels.play) and [boxes](boxes.play)): At `done`, no marks. After submission, count one check or cross per piece at `solution` and per box at `review`. Distinguish the marks by shape as well as colour. Switching to `shared` or `picks` must preserve them.
+- [ ] **Status icons** ([board](board.play) and [block](block.play)): Look for the eye at `study`, two pause bars at `paused` and the star at `results`. None should obscure the countdown, pause title or score.
+
 Use the [handheld checks](../README.md#handheld-verification) for actual controls, system Back, activity recovery, audio and touch alignment.
