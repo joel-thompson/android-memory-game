@@ -25,7 +25,7 @@ Compared with n-back and active-game groups, this arm improved more at a new tas
 ## Proposed RG477V version
 
 - Start with two labeled boxes, one-digit values and four ±1 updates. Highlight the relevant outline without revealing its previous value. End with a distinct recall prompt.
-- During recall, D-pad left/right selects a box and up/down adjusts a digit. Start blank, not at the initial or correct digit. Confirm locks a value and advances. Back edits the previous value; Finish submits. Keep a visible “Done” action. No Android keyboard.
+- During recall, D-pad left/right selects a box and up/down adjusts a digit. Start blank, not at the initial or correct digit. While a box is blank, A works like Right. B moves back one box. Once all boxes have digits, A activates **Submit choices**. Keep every digit editable until submission. No Android keyboard.
 - Keep all generated intermediate values in 0–9 for the first mode. Never wrap **arithmetic** from 9 to 0. Reject impossible operations and avoid making the next step predictable at a boundary. Use a separate signed or multi-digit mode only if entry remains comfortable.
 - Alternative **Keep the highest**: show candidate values in different boxes, replacing the remembered value only when larger. A non-numerical “latest animal” mode could remove arithmetic demands but would then cease to be an untrained comparison task.
 

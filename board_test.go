@@ -238,10 +238,10 @@ func TestBoxesBlock(t *testing.T) {
 			for range d + 1 {
 				m.key("Up")
 			}
-			m.key("A")
+			m.key("Right")
 		}
-		if b.boards != i-1 || b.phase != confirm {
-			t.Fatal("graded before Done", b)
+		if b.boards != i-1 || b.phase != recall || !b.ready() {
+			t.Fatal("expected one pending submission", b)
 		}
 		m.key("A")
 		if b.boards != i || b.perfect != i || b.correct != 3*i {

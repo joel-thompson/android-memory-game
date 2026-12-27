@@ -76,75 +76,12 @@ func dealBoxes(l boxLevel, pick func(int) int) boxRound {
 
 const blank = -1
 
-// Each box keeps its own draft. Undo follows confirmation order, which
-// needn't be left to right, and leaves the previous digit ready to edit.
-type boxEntry struct {
-	guesses digits
-	cursor  int
-	order   [3]int
-	entered int
-}
-
-func (e boxEntry) locked(i int) bool {
-	return slices.Contains(e.order[:e.entered], i)
-}
-
-func (e *boxEntry) edit(a action, count int) outcome {
-	switch a.key {
-	case "B":
-		if e.entered == 0 {
-			return ignored
-		}
-		e.entered--
-		e.cursor = e.order[e.entered]
-	case "Box":
-		if a.index < 0 || a.index >= count || a.index == e.cursor || e.locked(a.index) {
-			return ignored
-		}
-		e.cursor = a.index
-	case "Left", "Right":
-		step := 1
-		if a.key == "Left" {
-			step = -1
-		}
-		for i := e.cursor + step; i >= 0 && i < count; i += step {
-			if !e.locked(i) {
-				e.cursor = i
-				return changed
-			}
-		}
-		return ignored
-	case "Up", "Down":
-		// The picker cycles (Up starts at 0, Down at 9), not the math.
-		d := e.guesses[e.cursor]
-		if a.key == "Up" {
-			e.guesses[e.cursor] = (d + 1) % 10
-		} else {
-			e.guesses[e.cursor] = (max(d, 0) + 9) % 10
-		}
-	case "A":
-		if e.guesses[e.cursor] == blank {
-			return ignored
-		}
-		e.order[e.entered] = e.cursor
-		e.entered++
-		if e.entered < count {
-			for e.locked(e.cursor) {
-				e.cursor = (e.cursor + 1) % count
-			}
-		}
-		return placed
-	default:
-		return ignored
-	}
-	return changed
-}
-
 type boxes struct {
 	recallBoard
 	cueClock
 	boxRound
-	boxEntry
+	cursor  int
+	guesses digits
 }
 
 func newBoxes(difficulty int, practice bool, now time.Time) *boxes {
@@ -212,25 +149,44 @@ func (b *boxes) handle(a action, now time.Time) outcome {
 		} else {
 			b.phase, b.turn = cue, b.turn+1
 		}
-	case confirm:
-		switch a.key {
-		case "A":
-			hits, _ := b.score()
-			b.submit(hits, b.count)
-		case "B":
-			b.phase = recall
-			return b.edit(a, b.count)
-		default:
-			return ignored
-		}
 	case recall:
-		result := b.edit(a, b.count)
-		if b.entered == b.count {
-			b.phase = confirm
-		}
-		return result
+		return b.answer(a)
 	case reveal:
 		return b.reviewAction(a, now, b.fresh)
+	}
+	return changed
+}
+
+// The displayed digits are the choices. Moving between boxes never locks them.
+func (b *boxes) ready() bool {
+	return !slices.Contains(b.guesses[:b.count], blank)
+}
+
+func (b *boxes) answer(a action) outcome {
+	switch a.key {
+	case "A":
+		if b.ready() {
+			hits, _ := b.score()
+			b.submit(hits, b.count)
+			return placed
+		}
+		fallthrough
+	case "Right":
+		b.cursor = (b.cursor + 1) % b.count
+	case "Left", "B":
+		b.cursor = (b.cursor + b.count - 1) % b.count
+	case "Box":
+		if a.index < 0 || a.index >= b.count || a.index == b.cursor {
+			return ignored
+		}
+		b.cursor = a.index
+	case "Up":
+		// The picker cycles (Up starts at 0, Down at 9), not the math.
+		b.guesses[b.cursor] = (b.guesses[b.cursor] + 1) % 10
+	case "Down":
+		b.guesses[b.cursor] = (max(b.guesses[b.cursor], 0) + 9) % 10
+	default:
+		return ignored
 	}
 	return changed
 }

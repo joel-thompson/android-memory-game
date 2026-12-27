@@ -12,14 +12,17 @@ A shot:equal
 A B Down A shot:study
 A press:Up B Right shot:hidden
 A A A shot:last
-A A B shot:blank
-release:Up Up shot:fresh
-Up Up Up Up Up A shot:set
-B shot:undo
-A Down shot:draft
+A shot:blank
+X Select shot:ignoredBlank
+A shot:skip
+B release:Up Up shot:fresh
+Up Up Up Up Up A shot:next
+Left shot:revisit
+Right shot:forward
+Down shot:ready
 Start Down B shot:resumed
-A shot:confirmed Up shot:done
-B Up A shot:edited
+B Up Right Up shot:edited
+X shot:unsubmitted
 A shot:review
 Right shot:picks
 Down A A shot:replay
@@ -27,12 +30,14 @@ B A shot:another
 Start Down A shot:replacement
 Start Down Down A shot:back
 
-# Three digits, set the middle first. Both remaining selectors skip it.
+# Start in the middle, circle back to the blank, then edit a filled box.
 A Right Right Right Right shot:largest
 Down A shot:three
 A A A A A A shot:six
 A Right Down A shot:middle
-Left Up A shot:skipped
-Up A A shot:checked
+Up A shot:wrap
+Up shot:all
+Right Up shot:equalDigits
+A shot:checked
 Start Down A shot:catalog
 Up shot:figures

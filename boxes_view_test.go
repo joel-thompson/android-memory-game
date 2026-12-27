@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/test"
 )
@@ -25,10 +26,10 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	checkScreen(t, v, "Level 4 of 4", "3 boxes   ·   6 updates   ·   ±1")
 	key("Down")
 	key("Select")
-	checkScreen(t, v, "Updating Boxes", "How to play", "Try example")
+	checkScreen(t, v, "Updating Boxes", "How to play", "Try example", "Digits can repeat. Fill every box, then press Submit choices.")
 	key("Down")
 	key("A")
-	checkScreen(t, v, "Controls", "Updates", "Box", "Digit", "Set digit", "Undo", "Compare answers")
+	checkScreen(t, v, "Controls", "Updates", "Box", "Digit", "Next / submit", "Previous", "Compare answers")
 	key("B")
 	key("Up")
 	key("A")
@@ -44,7 +45,7 @@ func TestBoxesLibraryAndHelp(t *testing.T) {
 	for range 7 {
 		key("A")
 	}
-	seen := checkScreen(t, v, "Middle", "Your answers", "Practice")
+	seen := checkScreen(t, v, "Middle", "Your answers", "Practice", "Next box")
 	checkAbsent(t, seen, "Box", "Digit", "Set digit", "A", "Undo", "Choose each final digit.")
 	key("Start")
 	key("Down")
@@ -65,7 +66,7 @@ func TestBoxesHiddenUpdates(t *testing.T) {
 		t.Helper()
 		v.refresh()
 		seen := checkScreen(t, v, "Left", "Right", "Board 1 / 10", "Pause")
-		checkAbsent(t, seen, "Updates start automatically.", "Keep track", "Change only that box.", "Set digit")
+		checkAbsent(t, seen, "Updates start automatically.", "Keep track", "Change only that box.", "Submit choices")
 		var got []string
 		for _, obj := range test.LaidOutObjects(v.content) {
 			if label, ok := obj.(*canvas.Text); ok && label.TextSize == 46 {
@@ -121,6 +122,7 @@ func checkFaces(t *testing.T, v *view, want ...string) {
 
 func TestBoxesVisibleEntriesAndReview(t *testing.T) {
 	v := testView(t)
+	test.NewTempWindow(t, v.content).Resize(fyne.NewSize(620, 400))
 	key := func(k string) { v.press(k); v.release(k) }
 	key("Down")
 	key("A")
@@ -133,12 +135,17 @@ func TestBoxesVisibleEntriesAndReview(t *testing.T) {
 		key("A")
 	}
 	v.press("Up")
-	if b.guesses[0] != blank || v.targets[action{key: "A"}] != nil {
-		t.Fatal("held Up carried into entry or blank can be set")
+	if b.guesses[0] != blank {
+		t.Fatal("held Up carried into entry")
 	}
 	v.release("Up")
 	tap := func(a action) { test.Tap(v.onlyTarget(t, a)) }
-	tap(action{"Box", 1})
+	next := v.onlyTarget(t, action{key: "A"})
+	test.Tap(next)
+	test.Tap(next)
+	if b.cursor != 1 {
+		t.Fatal("Next box should advance just once")
+	}
 	arrow := v.onlyTarget(t, action{key: "Up"})
 	test.Tap(arrow)
 	test.Tap(arrow)
@@ -148,33 +155,36 @@ func TestBoxesVisibleEntriesAndReview(t *testing.T) {
 	for range 5 {
 		key("Up")
 	}
-	seen := checkScreen(t, v, "Set digit", "Pause")
-	checkAbsent(t, seen, "Box", "Digit", "A", "Undo")
-	set := v.onlyTarget(t, action{key: "A"})
-	test.Tap(set)
-	test.Tap(set)
-	checkScreen(t, v, "Your answers", "Set", "5", "—", "Undo")
+	seen := checkScreen(t, v, "Your answers", "Next box", "Pause", "5", "—")
+	checkAbsent(t, seen, "Submit choices", "Set", "Set digit", "Undo")
+	tap(action{key: "A"})
+	next = v.onlyTarget(t, action{key: "A"})
+	position := fyne.CurrentApp().Driver().AbsolutePositionForObject
+	at, size := position(next), next.Size()
 	tap(action{key: "Down"})
+	test.Tap(next) // A stale Next box must not submit the newly completed board.
+	if submit := v.onlyTarget(t, action{key: "A"}); position(submit) != at || submit.Size() != size {
+		t.Fatal("primary button moved or resized when the last box was filled")
+	}
+	seen = checkScreen(t, v, "5", "9", "Submit choices", "Pause")
+	checkAbsent(t, seen, "Next box", "Done", "Set", "Undo")
+	checkMarks(t, v)
 	before := *b
 	v.cancelInput()
 	checkScreen(t, v, "Resume", "Restart board")
 	key("Down")
 	key("B")
 	if *b != before {
-		t.Fatal("blur lost digit, cursor or undo history")
+		t.Fatal("blur lost digit or cursor")
 	}
-	set = v.onlyTarget(t, action{key: "A"})
-	test.Tap(set)
-	test.Tap(set) // stale Set must not submit
-	seen = checkScreen(t, v, "5", "9", "Done", "Undo")
-	checkAbsent(t, seen, "A", "Set", "Set digit", "Ready to check?")
-	key("B")
-	key("Down")
-	key("A")
+	tap(action{"Box", 1})
+	tap(action{"Box", 0})
+	tap(action{key: "Down"})
+	checkScreen(t, v, "5", "8", "Submit choices")
 	checkMarks(t, v)
-	done := v.onlyTarget(t, action{key: "A"})
-	test.Tap(done)
-	test.Tap(done)
+	submit := v.onlyTarget(t, action{key: "A"})
+	test.Tap(submit)
+	test.Tap(submit)
 	checkScreen(t, v, "Solution", "1 / 2 correct", "Show updates")
 	checkMarks(t, v, incorrectIcon, correctIcon)
 	key("Right")

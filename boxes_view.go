@@ -44,7 +44,7 @@ func (b *boxes) tiles(v *view) fyne.CanvasObject {
 		values = b.start
 	case walkthrough, replay:
 		values = b.after(b.turn)
-	case recall, confirm:
+	case recall:
 		values = b.guesses
 	case reveal:
 		values = b.after(b.updates)
@@ -66,15 +66,13 @@ func (b *boxes) tiles(v *view) fyne.CanvasObject {
 			text = "—"
 		}
 		tile := b.tile(v, i, text, active)
-		var status fyne.CanvasObject = spaceFor(note("Set"))
+		var status fyne.CanvasObject = spaceFor(icon(correctIcon, 22))
 		if b.phase == reveal {
 			mark := incorrectIcon
 			if marks[i] {
 				mark = correctIcon
 			}
 			status = icon(mark, 22)
-		} else if b.phase == recall && b.locked(i) {
-			status = note("Set")
 		}
 		title := label(b.name(i), 17, soft, true)
 		grid.Add(inset(3, 0, column(7, container.NewCenter(title), tile, container.NewCenter(status))))
@@ -119,7 +117,7 @@ func (b *boxes) tile(v *view, i int, text string, active bool) fyne.CanvasObject
 			return v.target(action{key: key}, inset(0, 10, container.NewCenter(icon(arrows[key], 21))))
 		}
 		cell.Add(container.NewBorder(arrow("Up"), arrow("Down"), nil, nil))
-	} else if b.phase == recall && !b.locked(i) {
+	} else if b.phase == recall {
 		return v.target(action{"Box", i}, cell)
 	}
 	return cell
@@ -128,18 +126,11 @@ func (b *boxes) tile(v *view, i int, text string, active bool) fyne.CanvasObject
 func (b *boxes) prompt(v *view) boardPrompt {
 	switch b.phase {
 	case recall:
-		var p boardPrompt
-		if b.guesses[b.cursor] == blank {
-			p.cue = container.NewCenter(heading("Your answers"))
-		} else {
-			p.primary = "Set digit"
+		primary := "Next box"
+		if b.ready() {
+			primary = "Submit choices"
 		}
-		if b.entered > 0 {
-			p.back = "Undo"
-		}
-		return p
-	case confirm:
-		return boardPrompt{primary: "Done", back: "Undo"}
+		return boardPrompt{cue: container.NewCenter(heading("Your answers")), primary: primary}
 	case reveal:
 		viewing := "Solution"
 		if b.showGuesses {

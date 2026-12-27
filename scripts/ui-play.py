@@ -10,9 +10,11 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import cast
 
 from PIL import ImageGrab
 from Xlib import XK, X, display, error
+from Xlib.xobject.drawable import Window
 
 KEYS = {
     "Up": "Up", "Down": "Down", "Left": "Left", "Right": "Right",
@@ -46,13 +48,15 @@ class Player:
         self.x = display.Display(self.name)
         self.screen = self.x.screen()
         window_id = int((session / "window").read_text())
-        self.window = self.x.create_resource_object("window", window_id)
+        self.window: Window = cast(Window, self.x.create_resource_object("window", window_id))
         metadata = session / "session.json"
         try:
             self.info = json.loads(metadata.read_text())
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError("invalid session metadata") from exc
         self.pad = self.info["mode"] == "pad"
+        self.dispatched: bool = False
+        self.reports: list[dict[str, object]] = []
 
     def check_active(self):
         s = self.session
@@ -105,7 +109,7 @@ class Player:
         with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as pad:
             pad.settimeout(3)
             pad.connect(str(self.session / "run/pad.sock"))
-            report = {"raw": raw, "at_us": self.elapsed_us()}
+            report: dict[str, object] = {"raw": raw, "at_us": self.elapsed_us()}
             self.reports.append(report)
             previous = self.dispatched
             self.dispatched = True  # Even a timeout may mean the receiver acted.

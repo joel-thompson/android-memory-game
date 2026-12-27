@@ -98,11 +98,11 @@ func boxesChallenge() challenge {
 			"Remember the digit in each box before it disappears.",
 			fmt.Sprintf("In Play, updates start after %d seconds. Practice is untimed.", boxStudyTime/time.Second),
 			"Add or subtract 1 in the lit box only. Totals stay in 0–9.",
-			"Set each final digit, then choose Done. Digits can repeat.",
+			"Digits can repeat. Fill every box, then press Submit choices.",
 		},
 		controls: recallControls("Updates", "Compare answers",
 			controlRef{"Left / Right", "Box"}, controlRef{"Up / Down", "Digit"},
-			controlRef{"A", "Set digit"}, controlRef{"B", "Undo"}),
+			controlRef{"A", "Next / submit"}, controlRef{"B", "Previous"}),
 		example: func() session { return &boxes{boxRound: boxExample, recallBoard: recallBoard{phase: walkthrough}} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newBoxes(level, practice, now)

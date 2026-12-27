@@ -4,27 +4,27 @@ wait:1000 shot:two
 Start Down Down shot:paused
 wait:500 B shot:resumed
 wait:1900 press:Up A B Select shot:hidden
-wait:6500 A shot:blank
+wait:6500 shot:blank
 release:Up Up shot:fresh
-A Up A shot:done
-B shot:undo
-A A shot:first
+Right Up shot:ready
+B shot:previous
+A shot:first
 Right shot:answers
 Down A A shot:replay
 Start Select shot:replayPause
 Down B shot:step
 B shot:review
 
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A shot:half
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A
-A wait:10100 Up A Up A A
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A shot:half
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A
+A wait:10100 Up A Up A
 A Start Down A shot:restart
-wait:10100 Up A Up A A shot:last
+wait:10100 Up A Up A shot:last
 A shot:complete Start shot:results
 Down Select A shot:example
 A A A A shot:equal

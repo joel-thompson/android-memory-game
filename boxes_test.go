@@ -46,35 +46,47 @@ func TestBoxGeneration(t *testing.T) {
 }
 
 func TestBoxEntry(t *testing.T) {
-	e := boxEntry{guesses: digits{blank, blank, blank}}
-	key := func(k string) outcome { return e.edit(action{key: k}, 3) }
-	for _, a := range []action{{key: "A"}, {key: "B"}, {key: "Left"}, {"Box", -1}, {"Box", 3}} {
-		if e.edit(a, 3) != ignored {
-			t.Fatal(a, e)
+	b := newBoxes(3, true, startTime)
+	b.phase = recall
+	for _, a := range []action{{key: "X"}, {"Box", -1}, {"Box", 0}, {"Box", 3}} {
+		if b.handle(a, startTime) != ignored {
+			t.Fatal(a, b)
 		}
 	}
-	key("Up")
-	key("Right")
-	key("Down")
-	if e.guesses != (digits{0, 9, blank}) || key("A") != placed || e.cursor != 2 {
-		t.Fatal("drafts or advance", e)
-	}
-	if e.edit(action{"Box", 1}, 3) != ignored || key("Left") != changed || e.cursor != 0 {
-		t.Fatal("skip confirmed boxes", e)
-	}
-	key("Down")
-	key("Up")
-	if e.guesses[0] != 0 || key("Right") != changed || e.cursor != 2 {
-		t.Fatal("picker wrap or skip", e)
-	}
-	key("Up")
-	if key("A") != placed || e.cursor != 0 || key("A") != placed || e.entered != 3 {
-		t.Fatal("equal answers", e)
-	}
-	for _, i := range []int{0, 2, 1} {
-		if key("B") != changed || e.cursor != i || e.locked(i) || e.guesses != (digits{0, 9, 0}) {
-			t.Fatal("undo", i, e)
+
+	// A and Right make the same move, even on a blank or a revisited box.
+	next := func(want int) {
+		t.Helper()
+		right := *b
+		if b.key("A") != changed || right.key("Right") != changed || *b != right || b.cursor != want {
+			t.Fatal("advance", b, right)
 		}
+	}
+	next(1)
+	b.key("Down")
+	next(2)
+	b.key("Up")
+	next(0)
+	if b.guesses != (digits{blank, 9, 0}) {
+		t.Fatal("navigation changed answers", b)
+	}
+	if b.handle(action{"Box", 1}, startTime) != changed {
+		t.Fatal("cannot revisit filled box", b)
+	}
+	b.key("Up")
+	next(2)
+	b.key("B")
+	if b.cursor != 1 || b.guesses != (digits{blank, 0, 0}) {
+		t.Fatal("previous box or picker wrap", b)
+	}
+	b.key("Left")
+	b.key("Up")
+	if !b.ready() || b.phase != recall || b.key("Right") != changed || b.cursor != 1 {
+		t.Fatal("all digits should still be editable", b)
+	}
+	b.key("Down")
+	if b.guesses != (digits{0, 9, 0}) || b.key("A") != placed || b.phase != reveal {
+		t.Fatal("submit edited choices", b)
 	}
 }
 
@@ -95,19 +107,17 @@ func TestBoxesPractice(t *testing.T) {
 			}
 		}
 		b.key("A")
-		if b.phase != recall || b.key("A") != ignored || b.key("B") != ignored {
+		if b.phase != recall || b.ready() {
 			t.Fatal("blank", b)
 		}
-		for range l.count {
-			b.key("Up")
+		b.key("Up")
+		for box := 1; box < l.count; box++ {
 			b.key("A")
+			b.key("Up")
 		}
-		if b.phase != confirm || b.key("Up") != ignored || b.key("B") != changed || b.cursor != l.count-1 {
-			t.Fatal("undo from Done", b)
+		if b.phase != recall || !b.ready() || b.key("A") != placed {
+			t.Fatal("expected a single submit action", b)
 		}
-		b.key("Down")
-		b.key("A")
-		b.key("A")
 		if b.phase != reveal || b.canRestart() || b.boards != 0 || b.correct != 0 || b.perfect != 0 {
 			t.Fatal("practice scored", b)
 		}
@@ -144,14 +154,14 @@ func TestBoxesTiming(t *testing.T) {
 			t.Fatal("shifted deadline", b)
 		}
 	}
-	if !b.advance(now) || b.phase != recall || !b.deadline().IsZero() || b.key("A") != ignored {
+	if !b.advance(now) || b.phase != recall || !b.deadline().IsZero() || b.ready() {
 		t.Fatal("untimed recall", b)
 	}
 }
 
 func TestBoxesSubmitAndReview(t *testing.T) {
 	for guesses, want := range map[digits]int{{5, 5}: 2, {5, 4}: 1, {4, 6}: 0} {
-		b := &boxes{boxRound: boxExample, recallBoard: recallBoard{phase: confirm}, boxEntry: boxEntry{guesses: guesses, entered: 2}}
+		b := &boxes{boxRound: boxExample, recallBoard: recallBoard{phase: recall}, guesses: guesses}
 		b.key("A")
 		if b.phase != reveal || b.correct != want || b.boards != 1 || (b.perfect == 1) != (want == 2) {
 			t.Fatal("score", b)

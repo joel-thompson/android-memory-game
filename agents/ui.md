@@ -42,7 +42,7 @@ Draw focus inside the shared button’s existing bounds so it never shifts the l
 
 Decode [painted crops](../art.go) once before input. Reuse the pixels, not the image widget. Use [contain](https://docs.fyne.io/canvas/image/) for pieces, thumbnails and covers. Stretch only the blank number-box faces; keep digits and signs as live text so a change in box width never distorts them. Check the first Down and A as well as repeats in the virtual pad trace.
 
-Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Set digit → Done: the old button must never submit the board.
+Make each `shortcut` a live tap target. Test a fresh tap and a stale one across transitions like Next box → Submit choices: a tap retained from navigation must never submit the board.
 
 Keep button references on **Controls**, separate from actionable choices like **Try example**. Group `controlRef` diagrams by context and draw them with `keyPair` without a tap target. Check that the rules never show the same button as both a gameplay instruction and a shortcut. Check `v.content.MinSize()` against the small window’s 612 × 392 inner area in [view tests](../view_test.go). An oversized legend can widen the native window and clip even the next page.
 
