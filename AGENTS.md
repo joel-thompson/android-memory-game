@@ -1,4 +1,4 @@
-# Working on this RG477V app
+# Working on Memory Game
 
 Keep startup, lifecycle and device access in [main.go](main.go), separate from constructing the UI. Keep decisions about edits, drafts, cancellation and timing in plain Go. Add packages when a feature needs them. A redraw never performs an action.
 
@@ -15,10 +15,18 @@ For Go changes, run `task lint` after each logical change that builds, fix new f
 | Change behavior | [Automated tests](agents/testing.md) |
 | Launch or inspect the native app | [Private display and playtests](agents/visual-testing.md) |
 | Package, sign, install or update Android | [Local build skill](.agents/skills/build-rg477v/SKILL.md) |
-| Check prerequisites, controls or handheld | [README](README.md) |
+| Check prerequisites, controls or handheld | [Desktop setup](agents/testing.md#desktop-setup) · [Controls](README.md#controls) · [Handheld checks](playtests/handheld.md) |
 | Find a Fyne example | [Reference apps](agents/reference-apps.md) |
 
 Use official Fyne docs and check unfamiliar calls against [go.mod](go.mod) with `go doc`. Do not upgrade Fyne just to match an example: the Android patches are version-specific.
+
+## Maintaining the README
+
+Keep the [README](./README.md) short and game-first. Lead with what players do, not the hardware. Mention the RG477V as a test platform, not a requirement. Give curious engineers a local run command and a short path into the code. Link to detailed [rules](PLAYING.md), setup, tests and release guides instead of copying them.
+
+- When adding or changing a game, check its summary against the running app: what to remember, what changes and how to answer. Update affected modes, scoring, the [Controls table](README.md#controls) and in-app Help together. Preserve the Controls heading.
+- Show one real gameplay screenshot per game with descriptive alt text. Replace stale shots when the UI or rules change. Use the [private display](agents/visual-testing.md), not mockups. Label replays or examples if they reveal information hidden during play.
+- When setup or code moves, refresh the run instructions and source links. Preview the README at reading size, check screenshot legibility and verify local links, images and incoming anchors.
 
 ## Plans and decisions
 

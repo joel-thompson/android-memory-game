@@ -28,10 +28,10 @@ When work crosses threads, pass a value or an immutable snapshot. A pointer swap
 | --- | --- |
 | F1 / F2 | Start / Select tap on release. Cancellation suppresses the tap. |
 | F3 | Start+Select in either order, once on the second down. No individual tap; release both to rearm. Unbound. |
-| A / B / X / Y | Face button down. Filter OS repeats and duplicate downs. Only B has a separate release message. |
+| A / B / X / Y | Face button down. X and Y are unbound. Filter OS repeats and duplicate downs. Only B has a separate release message. |
 | F4 / F5 | B up / cancel input (controller blur or cancelled held B). |
 | Arrows / F6–F9 | D-pad press / Left, Right, Up, Down release respectively. Hat and button merge into one hold. |
-| F10 / F11 | L2 down / up. Trigger presses at ≥0.5 and releases at ≤0.25. A held button or axis keeps it down. |
+| F10 / F11 | L2 down / up. Trigger presses at ≥0.5 and releases at ≤0.25. Unbound. L1, R1 and R2 are not mapped. A held button or axis keeps it down. |
 
 Desktop uses raw down/up, not typed keys with OS autorepeat. F1 and F2 are independent; Z maps to L2. Use one step per press. A change of screen or prompt must **not** make held directions fresh. The active session supplies the next deadline, or zero for no timer. For a countdown, schedule display changes from the original end time so a late tick never extends the study period. Test delayed ticks as well as exact boundaries. Check timer identity on the Fyne thread: stopping it cannot retract a callback already queued. Blur cancels pending taps and the timer, and pauses active play. Record the first pause time only, even across repeated blur events. On explicit Resume shift active deadlines by the pause duration, never by a full new interval. Check the next tick just before and at its shifted boundary. Only explicit Restart may replace an unfinished board. The recognizer keeps tracking hat and trigger samples silently so unchanged holds do not become new presses.
 
@@ -47,4 +47,4 @@ On this device a replacement activity can resume **before** the old one is destr
 
 The default [silent build](../audio_off.go) opens no output. With `sound` and cgo, [malgo](../audio_device.go) calls [effect.render](../audio.go) on mono 48 kHz PCM. A nonblocking atomic request starts a short fading tone; very close requests may coalesce. The callback alone owns sample position. Keep it allocation-free, with no Fyne calls, locks or I/O.
 
-A single worker closes the old device before opening the next. Each foreground gets a fresh effect, so a late open cannot make a replacement ready or replay a queued sound. While opening or after failure the app remains usable; retry on Android foreground return. Desktop keeps one stream for private capture. Silent PCM is **not** evidence that an Android track was released. Check track lifetime separately using the [handheld procedure](../README.md#handheld-verification).
+A single worker closes the old device before opening the next. Each foreground gets a fresh effect, so a late open cannot make a replacement ready or replay a queued sound. While opening or after failure the app remains usable; retry on Android foreground return. Desktop keeps one stream for private capture. Silent PCM is **not** evidence that an Android track was released. Check track lifetime separately using the [handheld procedure](../playtests/handheld.md).

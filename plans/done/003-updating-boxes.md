@@ -1,6 +1,6 @@
 # Second challenge: Updating Boxes
 
-**Status: Done** — verified on the native Linux app with desktop keys and the virtual pad at 1280 × 960 and 620 × 400. [Handheld checks](../../README.md#handheld-verification) remain separate.
+**Status: Done** — verified on the native Linux app with desktop keys and the virtual pad at 1280 × 960 and 620 × 400. [Handheld checks](../../playtests/handheld.md) remain separate.
 
 > Remember each number. When a box lights up, apply its change in your head. What numbers are left?
 

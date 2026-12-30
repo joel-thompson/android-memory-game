@@ -49,4 +49,4 @@ Compare the [gameplay references](../art/ART_DIRECTION.md#gameplay-references) w
 - [ ] **Feedback** ([levels](levels.play) and [boxes](boxes.play)): At `done` in Figures or `ready` in Boxes, no marks. After submission, count one check or cross per piece at `solution` and per box at `review`. Distinguish the marks by shape as well as colour. Switching to `shared` or `picks` must preserve them.
 - [ ] **Status icons** ([board](board.play) and [block](block.play)): Look for the eye at `study`, two pause bars at `paused` and the star at `results`. None should obscure the countdown, pause title or score.
 
-Use the [handheld checks](../README.md#handheld-verification) for actual controls, system Back, activity recovery, audio and touch alignment.
+Use the [handheld checks](handheld.md) for actual controls, system Back, activity recovery, audio and touch alignment.

@@ -1,6 +1,6 @@
 # First challenge: Moving Figures
 
-**Status: Done** — verified on the native Linux app with desktop keys and the virtual pad. Physical [handheld checks](../../README.md#handheld-verification) remain separate.
+**Status: Done** — verified on the native Linux app with desktop keys and the virtual pad. Physical [handheld checks](../../playtests/handheld.md) remain separate.
 
 > Remember two shapes. Follow their moves in your head. Where did they land?
 

@@ -1,6 +1,6 @@
 # Moving Figures UI polish
 
-**Status: Done** — all three passes verified on native Linux with desktop keys and the virtual pad at both display sizes. Pass 1 (0.1.1, build 2) and Pass 2 (0.1.5, build 6) approved on the RG477V. Pass 3 [handheld checks](../../README.md#handheld-verification) remain separate.
+**Status: Done** — all three passes verified on native Linux with desktop keys and the virtual pad at both display sizes. Pass 1 (0.1.1, build 2) and Pass 2 (0.1.5, build 6) approved on the RG477V. Pass 3 [handheld checks](../../playtests/handheld.md) remain separate.
 
 Keep the dark palette, mint focus, large arrows and fixed board position. Make focus changes easy to follow without moving the surrounding content. Preserve timing, scoring, hidden information and controller-first play. No new saved state.
 
@@ -36,4 +36,4 @@ Keep the dark palette, mint focus, large arrows and fixed board position. Make f
 
 Follow [testing](../../agents/testing.md) and the [private display guide](../../agents/visual-testing.md). Run `task lint` after each buildable Go change and focused tests as work lands. Update [controls](../../README.md#controls) and in-app Help together; change each affected scenario and its [index entry](../../playtests/README.md) together, with named checkpoints including ignored inputs and a fresh action afterward.
 
-Before handoff run the full relevant test matrix, play Practice and a scored block with desktop keys and virtual pad, inspect both native sizes and compare the controller trace with visible results. Report [physical RG477V checks](../../README.md#handheld-verification) separately. No Android install as part of this plan.
+Before handoff run the full relevant test matrix, play Practice and a scored block with desktop keys and virtual pad, inspect both native sizes and compare the controller trace with visible results. Report [physical RG477V checks](../../playtests/handheld.md) separately. No Android install as part of this plan.

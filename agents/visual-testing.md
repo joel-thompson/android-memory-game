@@ -1,6 +1,16 @@
 # Inspect the running native app
 
-Use the [Linux prerequisites](../README.md#playtest-on-linux). Launch **only** with [scripts/ui](../scripts/ui) on its private Xvfb display. Never fall back to the user's desktop. Each session builds a fresh native app, with a temporary home, software rendering and a private D-Bus without service activation. This is not a filesystem or network sandbox.
+Launch **only** with [scripts/ui](../scripts/ui) on its private Xvfb display. Never fall back to the user's desktop. Each session builds a fresh native app, with a temporary home, software rendering and a private D-Bus without service activation. This is not a filesystem or network sandbox.
+
+## Linux prerequisites
+
+Install the [desktop dependencies](testing.md#desktop-setup), system Python 3.10+ and:
+
+```sh
+sudo apt install xvfb xauth xdotool dbus-daemon util-linux python3-xlib python3-pil
+```
+
+No handheld, microphone or audio server is needed for silent playtests. For optional audio capture, install `pulseaudio-utils` and see [Record and replay](#record-and-replay).
 
 ## Play one decision at a time
 
@@ -12,7 +22,7 @@ Use the [Linux prerequisites](../README.md#playtest-on-linux). Launch **only** w
    - For a full scenario instead, run `scripts/ui play "$s" < playtests/example.play` for [Moving Figures](../playtests/example.play) or `scripts/ui play "$s" < playtests/boxes.play` for [Updating Boxes](../playtests/boxes.play).
 4. Always run `scripts/ui stop "$s"`, even on failure. Clear a shell trap after stopping with `trap - EXIT`. Check exit status and `session.log`. Captures stay in the private directory. A session expires after 30 minutes.
 
-The default is **1280×960 pixels at scale 2**, approximating the RG477V's 640×480 logical content at 280 dpi. `start small` is a separate 620×400 scale-1 clipping check. Android system insets, touch, physical buttons and latency still require a [handheld check](../README.md#handheld-verification).
+The default is **1280×960 pixels at scale 2**, approximating the RG477V's 640×480 logical content at 280 dpi. `start small` is a separate 620×400 scale-1 clipping check. Android system insets, touch, physical buttons and latency still require a [handheld check](../playtests/handheld.md).
 
 ## Small preview startup
 
