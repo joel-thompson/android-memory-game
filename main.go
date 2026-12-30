@@ -2,9 +2,11 @@ package main
 
 import (
 	_ "embed"
+	"path/filepath"
 	"runtime"
 	"strings"
 
+	"example.com/android-memory-game/history"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 )
@@ -17,10 +19,19 @@ var appID string
 //go:embed app.name
 var appName string
 
+func historyStore(root fyne.URI) history.Journal {
+	if root == nil || root.Scheme() != "file" || !filepath.IsAbs(root.Path()) {
+		return history.Journal{} // unavailable; never fall back to the working directory
+	}
+	return history.Journal{Dir: filepath.Join(root.Path(), "history")}
+}
+
 func main() {
 	a := app.NewWithID(strings.TrimSpace(appID))
 	w := a.NewWindow(strings.TrimSpace(appName))
 	v := newView()
+	v.store = historyStore(a.Storage().RootURI())
+	v.post = fyne.Do
 	v.audio = newOutput()
 	if v.audio != nil {
 		defer v.audio.close()
@@ -34,6 +45,9 @@ func main() {
 	w.SetContent(v.content)
 	w.Resize(fyne.NewSize(640, 480))
 	runWindow(w, v)
+	if v.pending != nil {
+		<-v.pending // drain any outstanding writes after the desktop event loop exits
+	}
 }
 
 func (v *view) setForeground(active bool) {

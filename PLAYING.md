@@ -40,6 +40,16 @@ After submission, use **Left/Right** to compare **Solution** with **Your picks**
 
 Press **P** or controller **Start** to pause. **Esc** pauses normal play, but leaves an example or replay. Pausing or losing focus hides the board and freezes the timer. From Pause, **Esc** or **B** always resumes, even with exit highlighted. Resuming restores the remaining time, cursor, answers and review or replay position. **Restart board** deals a new layout without losing completed boards. **Restart example** rewinds the demonstration. Neither restart is available after submission.
 
+## History and privacy
+
+Choose **Results** after the tenth board to save one completed game. **End run** discards the current run, even at the last review. Practice, examples, replays and restarts never add results. If saving fails, press **P** (controller **Start**) on Results to retry before leaving.
+
+- Open **History** from setup or results. Left/Right changes the level you're viewing, not the level you'll play. Up/Down browses games newest first. Enter or A opens the dated score and perfect-board count. Esc or B goes back. You can also tap the arrows and rows.
+- **Personal best** is your highest accuracy at this level. The average uses up to five recent games. The bars show up to ten games, oldest on the left, latest on the right. A full bar is 100%. Once you have ten, the comparison is the last five versus the preceding five in percentage points (pp): 70% to 85% is +15 pp. Only matching settings and scoring rules count. Incompatible or damaged entries are hidden, not silently erased.
+- **Clear game history** (P or Start on the history list) asks before deleting **all levels of this game**, including hidden records. Choose Cancel or press Esc/B to keep them. Clearing doesn't affect other games or the score still on the Results screen.
+
+There is one history per local app user, shared by anyone playing under that account. The app stores dates, game settings and scores, not replays. It has no cloud sync. Android may include private files in system backups; clearing app data or uninstalling removes the local copy. A system restore may bring back backed-up results.
+
 ## Input tips
 
 - Use a fresh press for each step. During timed changes, watch without entering answers. On the controller, Start and Select act on release. Pressing them together does nothing. Desktop shortcuts act on key down. Both Enter keys and Space confirm. Ctrl, Alt and Super combinations never trigger game actions.

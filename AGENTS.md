@@ -9,6 +9,7 @@ For Go changes, run `task lint` after each logical change that builds, fix new f
 | Task | Read first |
 | --- | --- |
 | Add a challenge | [Challenge checklist](agents/customizing.md) |
+| Add or change scored features, modes, difficulty or timing | [Stats checklist](agents/customizing.md#stats-checklist) · [History](agents/architecture.md#local-history) |
 | Change input, model, timing or lifecycle | [Architecture](agents/architecture.md) |
 | Build widgets, change layout or create artwork | [UI](agents/ui.md) · [Painted icon art direction](art/ART_DIRECTION.md) |
 | Handle callbacks or workers | [Callbacks](agents/callbacks.md) |
@@ -19,6 +20,13 @@ For Go changes, run `task lint` after each logical change that builds, fix new f
 | Find a Fyne example | [Reference apps](agents/reference-apps.md) |
 
 Use official Fyne docs and check unfamiliar calls against [go.mod](go.mod) with `go doc`. Do not upgrade Fyne just to match an example: the Android patches are version-specific.
+
+## Protect saved history
+
+- Follow the [stats checklist](agents/customizing.md#stats-checklist) for every scored feature. Record raw measurements once on completion, keep unscored paths out of the journal and verify what players see in History.
+- Game and level IDs are permanent. Never rename or recycle them. Add game-specific metrics without changing the shared storage backend. Version changes to scoring rules separately from changes to the file format.
+- Never silently reset history. Before an incompatible storage change, define a migration and add regression tests with older records. Verify that existing scores survive migration, a new save and reopening, without mixing incompatible results in trends.
+- Use [Practice for routine handheld checks](playtests/handheld.md#protect-player-history). Never delete player history to clean up a test.
 
 ## Maintaining the README
 

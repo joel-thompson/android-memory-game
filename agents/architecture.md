@@ -20,6 +20,14 @@ Route Select by page, not by the highlighted game. Library help is about browsin
 
 When work crosses threads, pass a value or an immutable snapshot. A pointer swap alone does not protect reused slice backing storage. Apply a multi-part edit together and test that a retained old snapshot stays unchanged. Do not add queues or copy-on-write just for a synchronous screen. For timers or games with a clock, separate elapsed time from paint frequency; exercise boundaries with explicit times or frame counts.
 
+## Local history
+
+A game owns its stats. Follow the [stats checklist](customizing.md#stats-checklist) even when only a mode, cue speed or assist changes. Keep the shared record version separate from per-game rules revisions. [scores.go](../scores.go) freezes the result as JSON on the model thread only for a real transition to Results. The final board can still be discarded before that. Never save from the result card, on exit or on every `finished`: Help examples also finish.
+
+[main.go](../main.go) resolves Fyne's local storage root, not the cache or working directory. [history/store.go](../history/store.go) keeps one append-only JSON Lines journal per game so clearing requires no rewriting of other games. The OS lock serializes desktop instances; retry with the same result ID. Don't drop unreadable lines during normal operations. Only confirmed Clear removes a game’s entire journal. Android uses app-private files, subject to system backup policy.
+
+[history_io.go](../history_io.go) orders background operations, so an immediate History request follows the save. Return immutable data via `fyne.Do`, check the original request before applying a callback and keep failures nonfatal. The [browser](../history_model.go) keeps its own level and cursor; backing out must restore the same setup choice or completed session. Keep file operations and aggregation out of redraws.
+
 ## Controller protocol
 
 [Reports](../android/reports.go), [direction merging](../android/directions.go) and [button chords](../android/chord.go) are compiled into the staged Android driver **and** the Linux virtual pad. The [NDK adapter](../android/controller.go.in) serializes native events and focus changes; it samples hat X/Y and the larger of LTRIGGER/BRAKE. The [typed key map](../android/controller_keys.go.in) uses synthetic key presses, not typed text. The Linux pad starts after native decoding and invokes the same [mobile receiver](../input.go), bypassing the NDK and mobile canvas.

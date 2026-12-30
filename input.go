@@ -39,6 +39,12 @@ func (v *view) act(a action) {
 	if result == ignored {
 		return
 	}
+	if (result == finished || result == retrySave) && v.model.page == results && !v.model.saving.failed {
+		v.save(v.model.saving)
+	}
+	if result == loadHistory || result == clearHistory {
+		v.updateHistory(v.model.browser, v.model.current(), result == clearHistory)
+	}
 	if result == placed && v.audio != nil {
 		v.audio.play()
 	}

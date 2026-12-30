@@ -15,6 +15,8 @@ const (
 	playing
 	paused
 	results
+	historyPage
+	historyDetail
 )
 
 // Help can launch a separate session. Keep the caller's focus and completed
@@ -32,11 +34,14 @@ type model struct {
 	selected, choice, difficulty int
 	active                       session
 	pausedAt                     time.Time
+	saving                       *saveState
+	browser                      *historyBrowser
 }
 
 func (m *model) current() challenge { return m.catalog[m.selected] }
 
 func (m *model) begin(practice bool, now time.Time) {
+	m.saving = nil
 	m.active = m.current().start(m.difficulty, practice, now)
 	m.page, m.choice = playing, 0
 }
@@ -55,6 +60,9 @@ func (m *model) deadline() time.Time {
 }
 
 func (m *model) handle(a action, now time.Time) outcome {
+	if m.browser != nil {
+		return m.browseHistory(a)
+	}
 	if m.page == playing {
 		if a.key == "Start" {
 			m.pause(now)
@@ -69,8 +77,16 @@ func (m *model) handle(a action, now time.Time) outcome {
 		}
 		if result == finished {
 			m.returnToMenu(results)
+			if m.page == results {
+				r, err := m.completedRecord(now)
+				m.saving = &saveState{record: r, failed: err != nil}
+			}
 		}
 		return result
+	}
+	if m.page == results && a.key == "Start" && m.saving != nil && m.saving.failed && m.saving.record.ID != "" {
+		m.saving.failed = false
+		return retrySave
 	}
 	if a.key == "B" || a.key == "Cancel" {
 		return m.back(now)
@@ -122,6 +138,9 @@ func (m *model) returnToMenu(next page) {
 		next = help
 	}
 	m.page, m.choice = next, 0
+	if next == library {
+		m.saving = nil
+	}
 	if next != results {
 		m.active = nil
 	}
@@ -132,7 +151,7 @@ func (m *model) menuSize() int {
 	if m.page == help && m.current().example == nil {
 		return 1
 	}
-	if m.page == paused && m.active.canRestart() {
+	if m.page == options || m.page == results || (m.page == paused && m.active.canRestart()) {
 		return 3
 	}
 	return 2
@@ -189,6 +208,10 @@ func (m *model) menu(a action, now time.Time) outcome {
 
 func (m *model) confirmChoice(now time.Time) outcome {
 	switch {
+	case (m.page == options && m.choice == 2) || (m.page == results && m.choice == 1):
+		m.browser = &historyBrowser{from: m.page, level: m.difficulty, loading: true}
+		m.page = historyPage
+		return loadHistory
 	case m.page == options:
 		m.begin(m.choice == 1, now)
 	case m.page == help:

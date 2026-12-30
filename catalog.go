@@ -5,6 +5,7 @@ import (
 	"image"
 	"time"
 
+	"example.com/android-memory-game/history"
 	"fyne.io/fyne/v2"
 )
 
@@ -26,6 +27,8 @@ type challenge struct {
 	playDetail, practiceDetail        string
 	start                             func(int, bool, time.Time) session
 	example                           func() session
+	condition                         func(int) condition
+	summarize                         func([]history.Record) levelHistory
 }
 
 type session interface {
@@ -38,6 +41,7 @@ type session interface {
 	playScreen(*view) screen
 	pauseInfo() pauseInfo
 	resultCard() fyne.CanvasObject
+	metrics() any
 }
 
 func catalog() []challenge {
@@ -52,6 +56,7 @@ func recallControls(cues, compare string, entry ...controlRef) []controlRow {
 		{"Recall", entry},
 		{"Review", []controlRef{{"Left / Right", compare}}},
 		{"Pause", []controlRef{{"Start", "Pause"}, {"B", "Resume"}}},
+		{"History", []controlRef{{"Left / Right", "Level"}, {"A", "Details"}, {"Start", "Clear…"}}},
 	}
 }
 
@@ -64,7 +69,8 @@ func keyboardRecallControls(compare string, entry ...controlRow) []controlRow {
 	rows = append(rows, entry...)
 	return append(rows,
 		controlRow{"Review", []controlRef{{"Left / Right", compare}}},
-		controlRow{"Pause", []controlRef{{"P", "Pause"}, {"Esc", "Pause play / resume"}}})
+		controlRow{"Pause", []controlRef{{"P", "Pause"}, {"Esc", "Pause play / resume"}}},
+		controlRow{"History", []controlRef{{"Left / Right", "Level"}, {"Enter", "Details"}, {"P", "Clear…"}}})
 }
 
 func figuresChallenge() challenge {
@@ -73,6 +79,7 @@ func figuresChallenge() challenge {
 		descriptions = append(descriptions, fmt.Sprintf("%d × %d   ·   %d shapes   ·   %d moves", l.side, l.side, l.pieces, l.moves))
 	}
 	return challenge{
+		condition: figuresCondition, summarize: recallHistory("shapes"),
 		id: "moving-figures", title: "Moving Figures", category: "SPATIAL MEMORY",
 		goal:           "Track where the shapes land.",
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),
@@ -102,6 +109,7 @@ func boxesChallenge() challenge {
 		descriptions = append(descriptions, fmt.Sprintf("%d boxes   ·   %d updates   ·   ±1", l.count, l.updates))
 	}
 	return challenge{
+		condition: boxesCondition, summarize: recallHistory("boxes"),
 		id: "updating-boxes", title: "Updating Boxes", category: "NUMBER MEMORY",
 		goal:           "Keep a running total in each box.",
 		length:         fmt.Sprintf("%d boards   ·   2–5 min", boardsPerBlock),

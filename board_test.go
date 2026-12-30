@@ -96,6 +96,9 @@ func TestLibraryHelp(t *testing.T) {
 func TestHelpExample(t *testing.T) {
 	for _, from := range []page{options, results} {
 		m := model{catalog: catalog(), page: from, difficulty: 4, choice: 1}
+		if from == results {
+			m.choice = 2 // Return to library, below History
+		}
 		score := figures{round: round{level: levels[4]}, recallBoard: recallBoard{phase: reveal, boards: boardsPerBlock, correct: 22, perfect: 4}}
 		want := score
 		if from == results {
@@ -253,6 +256,7 @@ func TestBoxesBlock(t *testing.T) {
 		t.Fatal("expected final results", m)
 	}
 	m.key("Down")
+	m.key("Down")
 	score := *b
 	for _, path := range [][]string{{"B"}, {"Start", "Down", "Down", "A"}, {"A", "A", "A", "A", "A"}} {
 		m.key("Select")
@@ -264,10 +268,11 @@ func TestBoxesBlock(t *testing.T) {
 			t.Fatal("example lost Help", path)
 		}
 		m.key("B")
-		if m.page != results || m.choice != 1 || m.active != b || *b != score {
+		if m.page != results || m.choice != 2 || m.active != b || *b != score {
 			t.Fatal("example changed results", path)
 		}
 	}
+	m.key("Up")
 	m.key("Up")
 	m.key("A")
 	again := m.active.(*boxes)

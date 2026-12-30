@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"example.com/android-memory-game/history"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -17,6 +18,9 @@ type view struct {
 	background bool
 	keyboard   bool
 	audio      *output
+	store      history.Store
+	post       func(func())
+	pending    chan struct{}
 
 	content, frame *fyne.Container
 	targets        map[action][]*target
@@ -86,11 +90,24 @@ func (v *view) screen() screen {
 			body.Add(center(label(p.warning, 16, peach, true)))
 		}
 		return screen{title: c.title, body: surface(center(body)), status: p.status}
+	case historyPage, historyDetail:
+		return v.historyScreen(c)
 	case results:
-		body := container.NewGridWithColumns(2, container.NewCenter(m.active.resultCard()),
-			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "Return to library"))))
-		return screen{title: c.title, body: surface(body), status: fmt.Sprintf("Level %d", m.difficulty+1),
-			shortcuts: []shortcut{{"Select", "Help"}}}
+		score := column(6, m.active.resultCard())
+		if s := m.saving; s != nil {
+			status := note("Saving…")
+			if s.failed {
+				status = label("Result not saved", 16, peach, true)
+			}
+			score.Add(container.NewCenter(status))
+		}
+		body := container.NewGridWithColumns(2, container.NewCenter(score),
+			container.NewCenter(column(16, heading("Block complete"), v.choices(m.choice, "Play again", "History", "Return to library"))))
+		keys := []shortcut{{"Select", "Help"}}
+		if m.saving != nil && m.saving.failed && m.saving.record.ID != "" {
+			keys = append([]shortcut{{"Start", "Retry save"}}, keys...)
+		}
+		return screen{title: c.title, body: surface(body), status: fmt.Sprintf("Level %d", m.difficulty+1), shortcuts: keys}
 	}
 	return v.setup(c)
 }
@@ -128,12 +145,13 @@ func (v *view) setup(c challenge) screen {
 	m := &v.model
 	count := len(c.levels)
 	level := fmt.Sprintf("Level %d of %d", m.difficulty+1, count)
-	details := column(8,
-		column(3, label(c.category, 14, lilac, true), label(c.title, 31, ink, true)), layout.NewSpacer(),
+	details := column(5,
+		label(c.title, 31, ink, true), layout.NewSpacer(),
 		column(4, v.selector(level, m.difficulty > 0, m.difficulty+1 < count), container.NewCenter(note(c.levels[m.difficulty]))),
 		layout.NewSpacer(),
 		v.button("Play", c.playDetail, m.choice == 0, action{"Choice", 0}),
-		v.button("Practice", c.practiceDetail, m.choice == 1, action{"Choice", 1}))
+		v.button("Practice", c.practiceDetail, m.choice == 1, action{"Choice", 1}),
+		v.button("History", "", m.choice == 2, action{"Choice", 2}))
 	detailArea := box(panel, 0)
 	detailArea.SetMinSize(fyne.NewSize(264, 236))
 	copyArea := container.NewStack(detailArea, details)
@@ -176,10 +194,11 @@ func (v *view) libraryGuide(multiple bool) screen {
 }
 
 func (v *view) help(c challenge) screen {
-	lines := column(9)
+	lines := column(6)
 	for i, rule := range c.rules {
 		lines.Add(row(10, badge(fmt.Sprint(i+1)), container.NewCenter(note(rule))))
 	}
+	lines.Add(container.NewCenter(note("Choose Results to save. Compare games in History.")))
 	var labels []string
 	if c.example != nil {
 		labels = append(labels, "Try example")
@@ -202,7 +221,7 @@ func (v *view) controlGuide(c challenge) screen {
 		for _, ref := range group.keys {
 			line.Add(keyPair(ref.key, ref.text))
 		}
-		keys.Add(inset(0, 4, line))
+		keys.Add(inset(0, 1, line))
 	}
 	return guide("Controls", c.title, row(24, names, keys))
 }

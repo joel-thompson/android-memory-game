@@ -13,6 +13,9 @@ const (
 	changed
 	placed
 	finished
+	retrySave
+	loadHistory
+	clearHistory
 )
 
 func choose(index *int, key string, count int) outcome {

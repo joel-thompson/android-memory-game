@@ -17,6 +17,14 @@ A shot:complete Start shot:results
 Select shot:help
 A A B shot:early
 B shot:restored
+Down A shot:history
+Left Up Down Select shot:unchanged
+A shot:detail
+Right Start shot:stillDetail
+B Right shot:empty
+Left Start shot:confirmClear
+Down B shot:cancelClear
+B shot:resultsBack
 Down shot:leave
 Select A shot:example
 A A A A shot:landed
@@ -25,5 +33,5 @@ Down A shot:reference
 A Select shot:ignored
 B shot:controlsBack
 B shot:leaveRestored
-Up A shot:again
+Up Up A shot:again
 Start Down Down A shot:catalog

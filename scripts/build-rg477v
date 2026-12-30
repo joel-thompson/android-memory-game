@@ -32,6 +32,10 @@ trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 # Extend this allowlist when adding local packages or embedded assets.
 mkdir -p "$tmp/app/art/"{library,play}
 cp go.mod go.sum app.id app.name android/Icon.png "$tmp/app/"
+mkdir "$tmp/app/history"
+for file in history/*.go; do
+  [[ $file == *_test.go ]] || cp "$file" "$tmp/app/history/"
+done
 cp art/library/{brand,clock,moving-figures,updating-boxes}.png "$tmp/app/art/library/"
 cp art/play/{figures-cover,boxes-cover,circle,triangle,square,lit,quiet}.png "$tmp/app/art/play/"
 cp art/play/{right,left,up,down,watch,pause,star,correct,incorrect}.png "$tmp/app/art/play/"

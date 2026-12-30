@@ -13,7 +13,7 @@ Up shot:first A shot:figures
 Left shot:limit
 Down shot:practice
 Right shot:mode
-press:Down Select wait:450 shot:setupHelp
+press:Down shot:historyChoice Select wait:450 shot:setupHelp
 release:Down Down Down shot:choice
 A shot:reference
 A Up Select Start shot:diagrams
@@ -25,5 +25,9 @@ B shot:afterEarly
 Select A A A A A shot:landed
 A shot:finished
 B shot:restored
+A shot:empty
+A Down Start shot:noRecords
+Left shot:firstLevel
+B shot:originalLevel
 B shot:catalog
 A shot:fresh
