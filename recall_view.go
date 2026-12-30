@@ -65,6 +65,9 @@ func (r *recallBoard) boardScreen(v *view, field fyne.CanvasObject, prompt board
 	card := surface(inset(12, 12, container.NewStack(width, prompt.content(v))))
 	body := container.NewBorder(nil, nil, nil, card, inset(7, 0, field))
 	var shortcuts []shortcut
+	if v.keyboard && r.phase == reveal {
+		shortcuts = append(shortcuts, shortcut{"A", "Confirm"})
+	}
 	if prompt.back != "" {
 		shortcuts = append(shortcuts, shortcut{"B", prompt.back})
 	}

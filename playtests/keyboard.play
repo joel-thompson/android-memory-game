@@ -1,0 +1,25 @@
+# Desktop only. Modified shortcuts never select or confirm.
+shot:library key:ctrl+a key:alt+Down key:super+Return shot:ignored
+key:h shot:help key:Escape key:Return key:ctrl+Right shot:setup
+key:h Down key:space shot:controls
+key:Escape Up key:KP_Enter key:space shot:example key:Escape shot:rules
+key:BackSpace Down key:Return shot:study
+key:space key:space key:space key:space press:Right key:space shot:held
+release:Right Right key:Return shot:triangle key:BackSpace shot:undo
+key:space Down key:Escape Down Down shot:exit
+key:ctrl+a key:alt+Return key:super+space shot:safe key:Escape shot:resumed
+key:Return shot:done key:Return Down key:Return key:space shot:replay
+key:Escape shot:review key:p Down key:Return
+
+# Boxes Practice: ignore digits during updates, then mix number row and keypad.
+Down key:Return key:h Down key:space shot:boxControls
+key:Escape key:Escape Down key:Return key:space key:Digit8
+key:space key:space key:space key:space key:ctrl+Digit7 shot:blank
+key:Digit0 shot:zero key:KP_9 shot:ready
+key:BackSpace key:Digit6 key:ctrl+a key:alt+Return shot:edited
+key:KP_Enter Right shot:answers key:p Down key:Return
+
+# Scored play: cancellation is safe even on End run.
+key:Return key:Return key:Escape Down Down shot:endRun
+key:ctrl+a key:super+Return shot:protected key:Escape shot:active
+Start Down Down A shot:catalog

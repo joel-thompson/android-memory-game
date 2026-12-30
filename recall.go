@@ -54,7 +54,7 @@ func (r *recallBoard) stepVisible(a action, count int) outcome {
 	switch {
 	case a.key == "A" && r.turn < count:
 		r.turn++
-	case a.key != "A" && a.key != "B":
+	case a.key != "A" && a.key != "B" && a.key != "Cancel":
 		return ignored
 	case r.phase == walkthrough:
 		return finished

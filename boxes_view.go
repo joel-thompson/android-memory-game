@@ -130,7 +130,11 @@ func (b *boxes) prompt(v *view) boardPrompt {
 		if b.ready() {
 			primary = "Submit choices"
 		}
-		return boardPrompt{cue: container.NewCenter(heading("Your answers")), primary: primary}
+		cue := container.NewCenter(heading("Your answers"))
+		if v.keyboard {
+			cue = column(6, cue, container.NewCenter(note("Type 0–9 or use ↑ ↓")))
+		}
+		return boardPrompt{cue: cue, primary: primary}
 	case reveal:
 		viewing := "Solution"
 		if b.showGuesses {

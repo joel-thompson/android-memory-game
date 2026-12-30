@@ -64,5 +64,5 @@ For **lit** and **quiet** only, inset the crop by 4 px on all sides before resiz
 ### Review
 
 - Compare one new asset with this set before painting the rest. Check the actual [native profiles](../agents/visual-testing.md) at 1280 × 960 and 620 × 400. At the smaller size the picture can be only 58 px wide. Can you distinguish the pieces, the arrow and both parts of `+1`?
-- Use the [menu playtest](../playtests/menu.play) to move focus down and back. Neither artwork nor text should move. The ring must remain obvious in greyscale. **Select Help** is the only library shortcut.
+- Use the [menu playtest](../playtests/menu.play) to move focus down and back. Neither artwork nor text should move. The ring must remain obvious in greyscale. The controller shows only **Select Help**; desktop shows **Enter Open** and **H Help**.
 - During play, show just the information allowed in that phase. Keep hidden destinations hidden, clear the previous cue between identical updates and reserve checks and crosses for scored answers. Remove decoration before shrinking a cue or touch target.

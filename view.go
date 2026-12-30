@@ -15,6 +15,7 @@ type view struct {
 	held       map[string]bool
 	timer      *time.Timer
 	background bool
+	keyboard   bool
 	audio      *output
 
 	content, frame *fyne.Container
@@ -67,11 +68,11 @@ func (v *view) screen() screen {
 	case playing:
 		return m.active.playScreen(v)
 	case libraryHelp:
-		return libraryGuide(len(m.catalog) > 1)
+		return v.libraryGuide(len(m.catalog) > 1)
 	case help:
 		return v.help(c)
 	case controls:
-		return controlGuide(c)
+		return v.controlGuide(c)
 	case paused:
 		p := m.active.pauseInfo()
 		center := container.NewCenter
@@ -158,15 +159,19 @@ func guide(title, status string, body fyne.CanvasObject) screen {
 	return screen{title: title, body: surface(container.NewCenter(body)), status: status, shortcuts: []shortcut{{"B", "Back"}}}
 }
 
-func libraryGuide(multiple bool) screen {
+func (v *view) libraryGuide(multiple bool) screen {
 	center := container.NewCenter
 	open := column(6, center(heading("Open a challenge")))
 	if multiple {
 		open.Add(center(note("Use Up and Down to highlight a game.")))
 	}
-	open.Add(center(note("Press A or tap a game to see levels and modes.")))
+	confirm, helpKey := "A", "Select"
+	if v.keyboard {
+		confirm, helpKey = "Enter", "H"
+	}
+	open.Add(center(note("Press " + confirm + " or tap a game to see levels and modes.")))
 	rules := column(6, center(heading("Find the rules")),
-		center(note("Open a challenge, then press Select for its rules.")))
+		center(note("Open a challenge, then press "+helpKey+" for its rules.")))
 	return guide("Library help", "", column(28, open, rules))
 }
 
@@ -184,10 +189,14 @@ func (v *view) help(c challenge) screen {
 }
 
 // Only Back is live here. Each diagram describes controls in its own context.
-func controlGuide(c challenge) screen {
-	names := container.NewGridWithRows(len(c.controls))
-	keys := container.NewGridWithRows(len(c.controls))
-	for _, group := range c.controls {
+func (v *view) controlGuide(c challenge) screen {
+	groups := c.controls
+	if v.keyboard {
+		groups = c.keyboardControls
+	}
+	names := container.NewGridWithRows(len(groups))
+	keys := container.NewGridWithRows(len(groups))
+	for _, group := range groups {
 		names.Add(label(group.context, 16, lilac, true))
 		line := row(18)
 		for _, ref := range group.keys {

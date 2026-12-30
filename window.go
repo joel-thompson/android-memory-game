@@ -11,11 +11,6 @@ import (
 )
 
 func runWindow(w fyne.Window, v *view) {
-	if dc, ok := w.Canvas().(desktop.Canvas); ok {
-		// Typed keys can repeat. Use raw edges exclusively on desktop.
-		dc.SetOnKeyDown(func(e *fyne.KeyEvent) { v.press(binding(e.Name)) })
-		dc.SetOnKeyUp(func(e *fyne.KeyEvent) { v.release(binding(e.Name)) })
-	}
 	if runtime.GOOS == "android" {
 		w.Canvas().SetOnTypedKey(func(e *fyne.KeyEvent) {
 			if e.Name == mobile.KeyBack {
@@ -26,6 +21,13 @@ func runWindow(w fyne.Window, v *view) {
 			}
 			v.mobileKey(e)
 		})
+	} else if dc, ok := w.Canvas().(desktop.Canvas); ok {
+		// Typed keys can repeat. Use raw edges exclusively on desktop.
+		v.keyboard = true
+		v.refresh()
+		driver := fyne.CurrentApp().Driver().(desktop.Driver)
+		dc.SetOnKeyDown(func(e *fyne.KeyEvent) { v.desktopKey(e.Name, driver.CurrentKeyModifiers()) })
+		dc.SetOnKeyUp(func(e *fyne.KeyEvent) { v.release(binding(e.Name)) })
 	}
 	w.ShowAndRun()
 }

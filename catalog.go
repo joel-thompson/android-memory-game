@@ -22,7 +22,7 @@ type challenge struct {
 	cover, thumbnail                  image.Image
 	levels                            []string
 	rules                             []string
-	controls                          []controlRow
+	controls, keyboardControls        []controlRow
 	playDetail, practiceDetail        string
 	start                             func(int, bool, time.Time) session
 	example                           func() session
@@ -55,6 +55,18 @@ func recallControls(cues, compare string, entry ...controlRef) []controlRow {
 	}
 }
 
+func keyboardRecallControls(compare string, entry ...controlRow) []controlRow {
+	rows := []controlRow{
+		{"Menus", []controlRef{{"Up / Down", "Choose"}, {"Enter", "Confirm"}, {"Esc", "Back"}}},
+		{"Setup", []controlRef{{"Left / Right", "Level"}, {"H", "Help"}}},
+		{"Steps", []controlRef{{"Enter / Space", "Advance"}, {"Esc", "Leave example or replay"}}},
+	}
+	rows = append(rows, entry...)
+	return append(rows,
+		controlRow{"Review", []controlRef{{"Left / Right", compare}}},
+		controlRow{"Pause", []controlRef{{"P", "Pause"}, {"Esc", "Pause play / resume"}}})
+}
+
 func figuresChallenge() challenge {
 	var descriptions []string
 	for _, l := range levels {
@@ -75,6 +87,8 @@ func figuresChallenge() challenge {
 		},
 		controls: recallControls("Moves", "Compare picks",
 			controlRef{"D-pad", "Move"}, controlRef{"A", "Place"}, controlRef{"B", "Undo"}),
+		keyboardControls: keyboardRecallControls("Compare picks",
+			controlRow{"Recall", []controlRef{{"Arrows", "Move"}, {"Enter", "Place"}, {"Backspace", "Undo"}}}),
 		example: func() session { return &figures{round: example, recallBoard: recallBoard{phase: walkthrough}} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newFigures(level, practice, now)
@@ -103,6 +117,9 @@ func boxesChallenge() challenge {
 		controls: recallControls("Updates", "Compare answers",
 			controlRef{"Left / Right", "Box"}, controlRef{"Up / Down", "Digit"},
 			controlRef{"A", "Next / submit"}, controlRef{"B", "Previous"}),
+		keyboardControls: keyboardRecallControls("Compare answers",
+			controlRow{"Recall", []controlRef{{"Left / Right", "Box"}, {"Up / Down", "Cycle"}, {"0–9", "Type digit"}}},
+			controlRow{"Answers", []controlRef{{"Enter", "Next / submit"}, {"Backspace", "Previous"}}}),
 		example: func() session { return &boxes{boxRound: boxExample, recallBoard: recallBoard{phase: walkthrough}} },
 		start: func(level int, practice bool, now time.Time) session {
 			return newBoxes(level, practice, now)

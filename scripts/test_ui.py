@@ -31,16 +31,19 @@ class WindowStartup(unittest.TestCase):
     small = (0, 0, 620, 400)
     large = (0, 0, 640, 480)
 
+    def __init__(self, methodName: str = 'runTest'):
+        super().__init__(methodName)
+        self.app = Mock(pid=123)
+        self.app.poll.return_value = None
+        self.now = 0.0
+        self.reads: list[float] = []
+        self.resizes: list[list[str]] = []
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
-        self.app = Mock(pid=123)
-        self.app.poll.return_value = None
-        self.now = 0
-        self.reads = []
-        self.resizes = []
 
     def prepare(self, *samples, on_wait=None):
         # Replay X observations on a fake clock, repeating the final geometry.
@@ -102,13 +105,16 @@ class WindowStartup(unittest.TestCase):
 
 
 class Capture(unittest.TestCase):
-    def setUp(self):
+    def __init__(self, methodName: str = 'runTest'):
+        super().__init__(methodName)
         self.path = Path('/tmp') / ('fyne-ui.' + secrets.token_hex(4))  # noqa: S108
+        self.player = Player.__new__(Player)
+
+    def setUp(self):
         self.path.mkdir(mode=0o700)
         self.addCleanup(shutil.rmtree, self.path, ignore_errors=True)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(self.path)
-        self.player = Player.__new__(Player)
         self.player.session = self.path
         self.player.check_active = Mock()
         self.player.info = {'origin_ns': time.monotonic_ns(), 'header': HEADER}
@@ -140,6 +146,15 @@ class Capture(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertTrue(rows[1].endswith(' key:Right'))
         self.assertEqual(rows[-1], '9000000 end')
+
+    def test_number_row_uses_named_keys(self):
+        self.player.x.keysym_to_keycode.side_effect = lambda sym: {ord('5'): 14}.get(sym, 0)
+        for name in ('5', 'Digit55'):
+            with self.assertRaises(ValueError):
+                self.player.perform('key:' + name)
+        self.player.perform('key:Digit5')
+        self.assertEqual([c.args for c in self.player.x.xtest_fake_input.call_args_list],
+                         [(X.KeyPress, 14), (X.KeyRelease, 14)])
 
     def test_interrupted_hold_does_not_release_or_generate_replay(self):
         self.player.wait.side_effect = KeyboardInterrupt

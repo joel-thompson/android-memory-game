@@ -162,6 +162,23 @@ func (b *boxes) ready() bool {
 	return !slices.Contains(b.guesses[:b.count], blank)
 }
 
+// Skip filled boxes. Once complete, keep edits on the chosen box;
+// only an explicit confirm may grade the board.
+func (b *boxes) enterDigit(digit int) outcome {
+	if digit < 0 || digit > 9 {
+		return ignored
+	}
+	b.guesses[b.cursor] = digit
+	for offset := 1; offset < b.count; offset++ {
+		next := (b.cursor + offset) % b.count
+		if b.guesses[next] == blank {
+			b.cursor = next
+			break
+		}
+	}
+	return changed
+}
+
 func (b *boxes) answer(a action) outcome {
 	switch a.key {
 	case "A":
@@ -175,6 +192,8 @@ func (b *boxes) answer(a action) outcome {
 		b.cursor = (b.cursor + 1) % b.count
 	case "Left", "B":
 		b.cursor = (b.cursor + b.count - 1) % b.count
+	case "Digit":
+		return b.enterDigit(a.index)
 	case "Box":
 		if a.index < 0 || a.index >= b.count || a.index == b.cursor {
 			return ignored

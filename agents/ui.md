@@ -14,7 +14,7 @@ Compare a new challenge with an existing one side by side on both [native profil
 
 **What would the player miss or get wrong without this cue?** Start with the task itself. Add a hint or status only if it helps the player act now, stay oriented or avoid a costly mistake. An empty corner or footer is fine.
 
-- **Show each action once.** Let the focus ring, button label or selector do the work. Put routine navigation and confirmation in Help, not beside every choice. In the library, the rows show what can be opened; **Select Help** is the only shortcut worth advertising.
+- **Show each action once.** Let the focus ring, button label or selector do the work. Put routine navigation and confirmation in Help, not beside every choice. In the library, the rows show what can be opened; show only **Select Help** on the controller. Desktop adds **Enter Open** beside **H Help** so players can discover the keyboard bindings without a mouse. Keep key hints on the primary button when it already exists.
 - **Show exceptions where they matter.** For example, B means **Undo** during recall rather than Back. Keep the countdown near the board and the score-loss warning beside the exit choice. Don't make the player read instructions during a timed cue.
 - **Give status one job.** Prefer one short piece of context, such as **Practice** or **Board 3 / 10**. Leave setup details in setup or Pause. Don't restate what the body already shows.
 

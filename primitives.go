@@ -146,7 +146,14 @@ func (v *view) button(text, detail string, focused bool, a action) *target {
 	if detail != "" {
 		line = row(8, line, layout.NewSpacer(), container.NewCenter(label(detail, 13, fg, false)))
 	}
-	button.Add(inset(21, 5, line))
+	if v.keyboard && a.key == "A" {
+		// Keep a single target for a board prompt, including its Enter hint.
+		enter := container.NewStack(box(edge, 9), inset(7, 4, label("Enter", 14, ink, true)))
+		line = row(3, line, layout.NewSpacer(), container.NewCenter(enter))
+		button.Add(inset(10, 5, line))
+	} else {
+		button.Add(inset(21, 5, line))
+	}
 	return v.target(a, button)
 }
 
@@ -166,9 +173,9 @@ type shortcut struct {
 func keyPair(key, text string) fyne.CanvasObject {
 	bg, fg := edge, ink
 	switch key {
-	case "A":
+	case "A", "Enter":
 		bg, fg = mint, night
-	case "B":
+	case "B", "Backspace", "Esc":
 		bg, fg = peach, night
 	}
 	var glyph fyne.CanvasObject = label(key, 14, fg, true)
@@ -182,14 +189,46 @@ func keyPair(key, text string) fyne.CanvasObject {
 	return row(7, keycap, container.NewCenter(label(text, 15, soft, true)))
 }
 
+// Keycaps describe the input device; taps still send the logical action.
+func (s shortcut) keyboardLabel() string {
+	switch s.key {
+	case "A":
+		return "Enter"
+	case "Select":
+		return "H"
+	case "Start":
+		return "P"
+	case "B":
+		if s.text == "Undo" {
+			return "Backspace"
+		}
+		return "Esc"
+	}
+	return s.key
+}
+
 func (v *view) legend(shortcuts []shortcut) fyne.CanvasObject {
+	if v.keyboard {
+		switch v.model.page {
+		case library:
+			shortcuts = append([]shortcut{{"A", "Open"}}, shortcuts...)
+		case paused:
+			shortcuts = []shortcut{{"A", "Confirm"}, {"B", "Resume"}}
+		case options, help, results:
+			shortcuts = append([]shortcut{{"A", "Confirm"}}, shortcuts...)
+		}
+	}
 	if len(shortcuts) == 0 {
 		return nil
 	}
 	// Grow leftward so adding Undo never moves Pause.
 	keys := row(18, layout.NewSpacer())
 	for _, s := range shortcuts {
-		keys.Add(v.target(action{key: s.key}, keyPair(s.key, s.text)))
+		label := s.key
+		if v.keyboard {
+			label = s.keyboardLabel()
+		}
+		keys.Add(v.target(action{key: s.key}, keyPair(label, s.text)))
 	}
 	return keys
 }

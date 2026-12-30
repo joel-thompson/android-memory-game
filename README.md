@@ -7,15 +7,15 @@ Memory Game is a collection of short working memory puzzles. Memorize the shapes
 | ![Moving Figures replay: the purple square moves up one cell while the circle and triangle stay put.](art/concepts/figures-replay.png) | ![Updating Boxes replay: the right box goes from 6 to 7 while the left stays at 4.](art/concepts/boxes-replay.png) |
 | Remember where each shape starts. Each arrow moves just the pictured shape one cell. Place the shapes where they finish, then choose **Done**. | Remember each box’s digit. Add or subtract 1 only in the lit box. Enter the final digits and choose **Submit choices**. |
 
-During play you see only the moves or ±1 updates. The **replays** above show what you can check after answering: where each shape landed or how each total changed.
+The screenshots show the controller layout. During play you see only the moves or ±1 updates. The **replays** above show what you can check after answering: where each shape landed or how each total changed.
 
 ## Start playing
 
-Use **Up/Down** to pick a game and **A** to open it. Set the level with **Left/Right**. For a walkthrough, press **Select** (**F2**) and choose **Try example**.
+Pick a game with **Up/Down** and open it with **Enter** (controller **A**). Set the level with **Left/Right**. For a walkthrough, press **H** (controller **Select**) and choose **Try example**.
 
-Choose a mode with **Up/Down** and press **A** to start:
+Choose a mode with **Up/Down** and confirm to start:
 
-- **Practice** gives you one unscored board. Press **A** for each change.
+- **Practice** gives you one unscored board. Confirm each change at your own pace.
 - **Play** gives you ten boards at the same level. Study each for three seconds, then follow one change every 1.5 seconds. Take as long as you like to answer.
 
 In Play, each correct shape or box earns one point. Results also count perfect boards. Replays never change your score.
@@ -27,10 +27,12 @@ In Play, each correct shape or box earns one point. Results also count perfect b
 | Controller | Desktop | Action |
 | --- | --- | --- |
 | D-pad | Arrows | Navigate, move a shape or compare answers. For boxes, Left/Right picks a box and Up/Down changes its digit. |
-| A | A | Confirm, step forward or place a shape. In Boxes, advance to the next box or submit if all are filled. |
-| B | B | Go back, undo a placement, revisit the previous box or resume from pause. |
-| Start | F1 | Open the pause menu to resume, restart or leave. |
-| Select | F2 | Open library help, or **How to play** from setup or results. |
+| A | Enter / Space / A | Confirm, step forward or place a shape. In Boxes, advance or submit if all are filled. |
+| — | 0–9 (including keypad) | Type a digit to fill a box and jump to the next blank. Confirm separately. |
+| B | Backspace / B | Go back, undo a placement, revisit the previous box or resume from pause. |
+| Start | P / F1 | Open the pause menu to resume, restart or leave. |
+| Select | H / F2 | Open library help, or **How to play** from setup or results. |
+| — | Esc | Go back in menus, leave an example or replay, or pause and resume play. |
 | System Back | — | Pause active play and return control to Android. |
 
 Touch and sound are optional. **End run** discards your score immediately. Scores aren’t saved when the app closes.

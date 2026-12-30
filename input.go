@@ -74,6 +74,33 @@ func (v *view) tick(timer *time.Timer, now time.Time) {
 	v.schedule()
 }
 
+// Desktop shortcuts never decode mobile protocol messages or vice versa.
+// Always deliver key-up in the window, even if a modifier was pressed later.
+func (v *view) desktopKey(name fyne.KeyName, mods fyne.KeyModifier) {
+	if mods&(fyne.KeyModifierControl|fyne.KeyModifierAlt|fyne.KeyModifierSuper) != 0 {
+		return
+	}
+	// Fyne normalizes the number row and keypad to the same digit names.
+	if len(name) == 1 && name >= fyne.Key0 && name <= fyne.Key9 {
+		v.act(action{"Digit", int(name[0] - '0')})
+		return
+	}
+	switch name {
+	case fyne.KeyReturn, fyne.KeyEnter, fyne.KeySpace:
+		v.press("A")
+	case fyne.KeyBackspace:
+		v.press("B")
+	case fyne.KeyEscape:
+		v.press("Cancel")
+	case fyne.KeyP:
+		v.press("Start")
+	case fyne.KeyH:
+		v.press("Select")
+	default:
+		v.press(binding(name))
+	}
+}
+
 func binding(name fyne.KeyName) string {
 	switch name {
 	case fyne.KeyF1:

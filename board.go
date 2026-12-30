@@ -61,12 +61,18 @@ func (m *model) handle(a action, now time.Time) outcome {
 			return changed
 		}
 		result := m.active.handle(a, now)
+		// Examples and replays consume Cancel to leave. Everywhere else
+		// it pauses without undoing a placement or changing a digit.
+		if a.key == "Cancel" && result == ignored {
+			m.pause(now)
+			return changed
+		}
 		if result == finished {
 			m.returnToMenu(results)
 		}
 		return result
 	}
-	if a.key == "B" {
+	if a.key == "B" || a.key == "Cancel" {
 		return m.back(now)
 	}
 	if m.page == libraryHelp || m.page == controls {

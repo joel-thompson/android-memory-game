@@ -94,7 +94,9 @@ class Player:
         for name in combo.split("+"):
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
                 raise ValueError("expected named X keysyms, not numeric keycodes")
-            code = self.keycode(aliases.get(name, name))
+            # Digit5 names the top row, KP_5 the keypad. Never accept raw keycodes.
+            symbol = name[-1] if re.fullmatch(r"Digit[0-9]", name) else aliases.get(name, name)
+            code = self.keycode(symbol)
             if not code or code in codes or code in down:
                 raise ValueError(f"unknown, repeated or held key {name!r}")
             codes.append(code)

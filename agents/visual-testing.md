@@ -26,7 +26,7 @@ The default is **1280×960 pixels at scale 2**, approximating the RG477V's 640×
 
 ## Small preview startup
 
-After `scripts/ui shot "$s"`, run `scripts/ui play "$s" wait:1000 shot:settled` without pressing anything. Both frames should show two complete rows, a right margin and the entire **Select Help** shortcut. Check with desktop keys and `--pad`. To verify the touch target, tap the shortcut in a fresh session and press B to return from **Library help**.
+After `scripts/ui shot "$s"`, run `scripts/ui play "$s" wait:1000 shot:settled` without pressing anything. Both frames should show two complete rows, a right margin and the entire footer (**Select Help** on pad, **Enter Open** and **H Help** on desktop). Check with desktop keys and `--pad`. To verify the touch target, tap Help in a fresh session and press B to return from **Library help**.
 
 A 620×400 PNG shows the Xvfb display, not necessarily the whole app window. The [session owner](../scripts/ui-session.py) logs window changes in `session.log` and waits for half a second of matching geometry before handoff. Look for `stable: 620x400 at 0,0`. The harness never resizes during play. If either frame clips, save both screenshots and the log. Count that start as a failure even if the next one fits.
 
@@ -42,7 +42,7 @@ A 620×400 PNG shows the Xvfb display, not necessarily the whole app window. The
 | `shot:label`, `burst:change:600` | Wait 150 ms for paint then save a PNG, or sample immediately and roughly every 100 ms for 100–3000 ms. Missed frames are possible. Use unique short labels containing letters, digits, hyphens or underscores; start with a letter or digit. |
 | `click:X:Y` | Left click at physical pixels from top left. Pick coordinates from the current image, not source code. |
 | `blur wait:400 focus` | Move X focus to the private root and back. This exercises desktop lifecycle, not Android focus-only loss. |
-| `key:F1`, `key:ctrl+Right` | Desktop only. Named X keysyms, never numeric codes. `scripts/ui key "$s" F1` uses the same path. |
+| `key:F1`, `key:ctrl+Right`, `key:Digit5`, `key:KP_5` | Desktop only. Named X keysyms or Digit0–Digit9 for the number row, never numeric codes. `scripts/ui key "$s" F1` uses the same path. |
 
 ## Virtual controller
 

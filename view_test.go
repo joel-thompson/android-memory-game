@@ -542,7 +542,7 @@ func TestTouchAndController(t *testing.T) {
 
 func TestDesktopBindingsAndStaleTick(t *testing.T) {
 	v := testView(t)
-	press := func(k fyne.KeyName) { v.press(binding(k)); v.release(binding(k)) }
+	press := func(k fyne.KeyName) { v.desktopKey(k, 0); v.release(binding(k)) }
 	press(fyne.KeyA)
 	press(fyne.KeyF2)
 	press(fyne.KeyB)
